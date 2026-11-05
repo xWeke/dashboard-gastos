@@ -384,35 +384,6 @@
       <div class="card shadow-sm divide-y divide-gray-50" id="savingsList"></div>
     </div>
 
-    <!-- INVERSIONES -->
-    <div class="flex items-center justify-between pt-2">
-      <h2 class="text-base font-semibold text-gray-800">Inversiones</h2>
-      <button onclick="openInvestmentModal()" class="px-3 sm:px-4 py-2.5 rounded-xl bg-white text-sm text-gray-600 border border-gray-100 shadow-sm hover:bg-gray-50 transition flex items-center gap-2">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        <span class="hidden sm:inline">Añadir compra</span>
-        <span class="sm:hidden">Añadir</span>
-      </button>
-    </div>
-
-    <div class="card p-6 shadow-sm">
-      <div class="flex flex-col sm:flex-row items-center justify-around gap-4 text-center">
-        <div>
-          <div class="text-xs font-medium text-gray-400 tracking-wider uppercase mb-1">Valor actual</div>
-          <div id="investTotalValue" class="text-2xl font-bold text-gray-900">0,00 €</div>
-        </div>
-        <div>
-          <div class="text-xs font-medium text-gray-400 tracking-wider uppercase mb-1">Invertido</div>
-          <div id="investTotalCost" class="text-2xl font-bold text-gray-400">0,00 €</div>
-        </div>
-        <div>
-          <div class="text-xs font-medium text-gray-400 tracking-wider uppercase mb-1">Rentabilidad</div>
-          <div id="investReturn" class="text-2xl font-bold text-gray-400">—</div>
-        </div>
-      </div>
-      <div id="investUpdated" class="text-xs text-gray-400 text-center mt-3"></div>
-    </div>
-
-    <div id="investmentPositions" class="space-y-3"></div>
   </main>
 
   <!-- MODAL AÑADIR AHORRO -->
@@ -443,89 +414,6 @@
         </div>
         <button type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
           Guardar
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL AÑADIR COMPRA (INVERSIONES) -->
-  <div id="investmentModal" class="fixed inset-0 modal-bg z-50 hidden flex items-end sm:items-center justify-center">
-    <div class="modal-inner bg-white rounded-t-2xl sm:rounded-2xl p-6 w-full sm:max-w-sm shadow-xl">
-      <div class="flex justify-between items-center mb-5">
-        <h3 class="text-base font-semibold text-gray-800">Añadir compra</h3>
-        <button onclick="closeInvestmentModal()" class="text-gray-400 hover:text-gray-600">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <form id="investmentForm" onsubmit="submitInvestment(event)" class="space-y-4">
-        <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">ETF</label>
-          <select id="iv-preset" onchange="applyInvestmentPreset()" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none bg-white pr-8 mb-2">
-            <option value="">Elegir de la lista o rellenar a mano...</option>
-            <option value="VWCE.DE|IE00BK5BQT80|Vanguard FTSE All-World UCITS ETF USD (Acc)">Vanguard FTSE All-World UCITS ETF USD (Acc) — VWCE</option>
-            <option value="IUSN.DE|IE00BF4RFH31|iShares MSCI World Small Cap UCITS ETF USD (Acc)">iShares MSCI World Small Cap UCITS ETF USD (Acc) — IUSN</option>
-          </select>
-        </div>
-        <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Nombre</label>
-          <input id="iv-name" type="text" required placeholder="Ej: Vanguard FTSE All-World..." class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">Ticker (Yahoo Finance)</label>
-            <input id="iv-ticker" type="text" required placeholder="Ej: VWCE.DE" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">ISIN</label>
-            <input id="iv-isin" type="text" required placeholder="Ej: IE00BK5BQT80" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">Participaciones</label>
-            <input id="iv-shares" type="number" required min="0.00000001" step="0.00000001" placeholder="Ej: 2,898698" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-          </div>
-          <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">Precio pagado (€/ud)</label>
-            <input id="iv-price" type="number" required min="0.01" step="0.01" placeholder="Ej: 150,00" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-          </div>
-        </div>
-        <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Fecha</label>
-          <input id="iv-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
-          Guardar compra
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL VENDER (INVERSIONES) -->
-  <div id="sellModal" class="fixed inset-0 modal-bg z-50 hidden flex items-end sm:items-center justify-center">
-    <div class="modal-inner bg-white rounded-t-2xl sm:rounded-2xl p-6 w-full sm:max-w-sm shadow-xl">
-      <div class="flex justify-between items-center mb-5">
-        <h3 class="text-base font-semibold text-gray-800">Vender participaciones</h3>
-        <button onclick="closeSellModal()" class="text-gray-400 hover:text-gray-600">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <p id="sellModalSubtitle" class="text-xs text-gray-400 mb-4"></p>
-      <form id="sellForm" onsubmit="submitSell(event)" class="space-y-4">
-        <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Participaciones a vender</label>
-          <input id="sl-shares" type="number" required min="0.00000001" step="0.00000001" placeholder="Ej: 1,5" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-        </div>
-        <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Precio de venta (€/ud)</label>
-          <input id="sl-price" type="number" required min="0.01" step="0.01" placeholder="Ej: 168,00" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-        </div>
-        <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Fecha</label>
-          <input id="sl-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
-          Confirmar venta
         </button>
       </form>
     </div>
@@ -674,7 +562,7 @@
         </div>
         <div>
           <label class="text-xs font-medium text-gray-500 block mb-1">Categoría</label>
-          <select id="f-cat" required onchange="toggleInvestmentFields()" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none bg-white pr-8">
+          <select id="f-cat" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none bg-white pr-8">
             <option value="">Selecciona categoría</option>
             <option value="vivienda">Vivienda</option>
             <option value="comida">Comida</option>
@@ -692,35 +580,6 @@
             <option value="suscripciones">Suscripciones</option>
             <option value="otras">Otras</option>
           </select>
-        </div>
-        <div id="f-invest-wrap" class="hidden space-y-3">
-          <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">ETF</label>
-            <select id="f-iv-preset" onchange="applyExpenseInvestmentPreset()" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none bg-white pr-8 mb-2">
-              <option value="">Elegir de la lista o rellenar a mano...</option>
-              <option value="VWCE.DE|IE00BK5BQT80|Vanguard FTSE All-World UCITS ETF USD (Acc)">Vanguard FTSE All-World UCITS ETF USD (Acc) — VWCE</option>
-              <option value="IUSN.DE|IE00BF4RFH31|iShares MSCI World Small Cap UCITS ETF USD (Acc)">iShares MSCI World Small Cap UCITS ETF USD (Acc) — IUSN</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">Nombre</label>
-            <input id="f-iv-name" type="text" placeholder="Ej: Vanguard FTSE All-World..." class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="text-xs font-medium text-gray-500 block mb-1">Ticker (Yahoo)</label>
-              <input id="f-iv-ticker" type="text" placeholder="Ej: VWCE.DE" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-            </div>
-            <div>
-              <label class="text-xs font-medium text-gray-500 block mb-1">ISIN</label>
-              <input id="f-iv-isin" type="text" placeholder="Ej: IE00BK5BQT80" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-            </div>
-          </div>
-          <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">Participaciones compradas</label>
-            <input id="f-iv-shares" type="number" min="0.00000001" step="0.00000001" placeholder="Ej: 2,898698" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
-          </div>
-          <p class="text-xs text-gray-400">El importe pagado por participación se calcula con el importe del gasto ÷ participaciones.</p>
         </div>
         <div>
           <label class="text-xs font-medium text-gray-500 block mb-1">Nota (opcional)</label>
@@ -936,7 +795,7 @@
         clearTimeout(inactivityTimer);
         showLoginScreen(true);
         showLoginForm();
-        expenses = []; BUDGET_TOTAL = 0; savings = []; investmentPurchases = []; etfPrices = {};
+        expenses = []; BUDGET_TOTAL = 0; savings = [];
         showGastosView();
         renderAll(currentMonth);
       }
@@ -1057,7 +916,6 @@
         fixedExpenses = await dbLoadFixedExpenses();
         await generatePendingFixedExpenses();
         savings = await dbLoadSavings();
-        investmentPurchases = await dbLoadInvestmentPurchases();
       } catch (err) {
         console.error('Error al cargar datos:', err);
         const msg = err?.message || err?.details || JSON.stringify(err);
@@ -1432,20 +1290,6 @@
       document.getElementById('f-fixed-hint').classList.toggle('hidden', type !== 'fixed');
     }
 
-    function toggleInvestmentFields() {
-      const cat = document.getElementById('f-cat').value;
-      document.getElementById('f-invest-wrap').classList.toggle('hidden', cat !== 'inversiones');
-    }
-
-    function applyExpenseInvestmentPreset() {
-      const val = document.getElementById('f-iv-preset').value;
-      if (!val) return;
-      const [ticker, isin, name] = val.split('|');
-      document.getElementById('f-iv-ticker').value = ticker;
-      document.getElementById('f-iv-isin').value = isin;
-      document.getElementById('f-iv-name').value = name;
-    }
-
     function openModal() {
       editingId = null;
       document.getElementById('modalTitle').textContent = 'Añadir gasto';
@@ -1454,7 +1298,6 @@
       document.getElementById('f-repeat-type').value = 'none';
       document.getElementById('f-recurring-wrap').classList.remove('hidden');
       toggleRecurringFields();
-      toggleInvestmentFields();
       const m = document.getElementById('modal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
@@ -1471,7 +1314,6 @@
       document.getElementById('f-repeat-type').value = 'none';
       document.getElementById('f-recurring-wrap').classList.add('hidden');
       toggleRecurringFields();
-      document.getElementById('f-invest-wrap').classList.add('hidden');
       const m = document.getElementById('modal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
@@ -1482,7 +1324,6 @@
       document.getElementById('f-recurring-wrap').classList.remove('hidden');
       document.getElementById('f-repeat-type').value = 'none';
       toggleRecurringFields();
-      toggleInvestmentFields();
       editingId = null;
     }
     document.getElementById('modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
@@ -1563,16 +1404,6 @@
             await generatePendingFixedExpenses();
             showToast('Cuota fija creada');
           } else {
-            if (cat === 'inversiones') {
-              const ticker = document.getElementById('f-iv-ticker').value.trim();
-              const isin   = document.getElementById('f-iv-isin').value.trim();
-              const ivName = document.getElementById('f-iv-name').value.trim();
-              const shares = parseFloat(document.getElementById('f-iv-shares').value);
-              if (!ticker || !isin || !ivName || !shares || shares <= 0) {
-                return fail('Rellena ETF, ticker, ISIN y participaciones para registrar la compra');
-              }
-            }
-
             const expense = { id: crypto.randomUUID(), desc, amount, cat, date, note };
             await dbInsertExpense(expense);
             expenses.unshift(expense);
@@ -1581,20 +1412,6 @@
               const saving = { id: crypto.randomUUID(), amount, date, note: desc, expense_id: expense.id };
               await dbInsertSaving(saving);
               savings.unshift(saving);
-            }
-            if (cat === 'inversiones') {
-              const purchase = {
-                id: crypto.randomUUID(),
-                ticker: document.getElementById('f-iv-ticker').value.trim(),
-                isin:   document.getElementById('f-iv-isin').value.trim(),
-                name:   document.getElementById('f-iv-name').value.trim(),
-                shares: parseFloat(document.getElementById('f-iv-shares').value),
-                price:  amount / parseFloat(document.getElementById('f-iv-shares').value),
-                date,
-                expense_id: expense.id,
-              };
-              await dbInsertInvestmentPurchase(purchase);
-              investmentPurchases.unshift(purchase);
             }
             showToast('Gasto añadido');
           }
@@ -1621,7 +1438,6 @@
         }
         if (expense?.cat === 'inversiones') {
           await dbDeleteInvestmentPurchaseByExpenseId(id);
-          investmentPurchases = investmentPurchases.filter(p => p.expense_id !== id);
         }
 
         renderAll(currentMonth);
@@ -2074,7 +1890,6 @@ new Chart(document.getElementById('chart'), {
       document.getElementById('gastosView').classList.add('hidden');
       document.getElementById('savingsView').classList.remove('hidden');
       renderSavings();
-      renderInvestments();
     }
     function showGastosView() {
       document.getElementById('savingsView').classList.add('hidden');
@@ -2198,328 +2013,11 @@ new Chart(document.getElementById('chart'), {
     }
 
     // ── INVERSIONES ──────────────────────────────────────────────────
-    let investmentPurchases = [];
-    let etfPrices = {};
-    let etfChartInsts = [];
-
-    async function dbLoadInvestmentPurchases() {
-      const { data, error } = await db.from('investment_purchases').select('*').order('date', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    }
-
-    async function dbInsertInvestmentPurchase(p) {
-      const { error } = await db.from('investment_purchases').insert({
-        id: p.id, ticker: p.ticker, isin: p.isin, name: p.name,
-        shares: p.shares, price: p.price, date: p.date,
-        expense_id: p.expense_id || null, user_id: currentUser.id,
-      });
-      if (error) throw error;
-    }
-
+    // La sección de inversiones se quitó (se rehará de otra forma). Los datos siguen en investment_purchases;
+    // solo se mantiene el borrado de la compra vinculada al eliminar un gasto antiguo de categoría Inversiones.
     async function dbDeleteInvestmentPurchaseByExpenseId(expenseId) {
       const { error } = await db.from('investment_purchases').delete().eq('expense_id', expenseId);
       if (error) throw error;
-    }
-
-    async function dbDeleteInvestmentPurchase(id) {
-      const { error } = await db.from('investment_purchases').delete().eq('id', id);
-      if (error) throw error;
-    }
-
-    function getInvestmentPositions() {
-      const byTicker = {};
-      investmentPurchases.forEach(p => {
-        if (!byTicker[p.ticker]) byTicker[p.ticker] = [];
-        byTicker[p.ticker].push(p);
-      });
-
-      return Object.entries(byTicker).map(([ticker, movs]) => {
-        const sorted = [...movs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
-        let shares = 0, cost = 0, realizedGain = 0;
-        sorted.forEach(m => {
-          if (m.shares > 0) {
-            shares += m.shares;
-            cost += m.shares * m.price;
-          } else {
-            const sellShares = -m.shares;
-            const avgCost = shares > 0 ? cost / shares : 0;
-            const costRemoved = avgCost * sellShares;
-            realizedGain += (m.price - avgCost) * sellShares;
-            shares -= sellShares;
-            cost -= costRemoved;
-          }
-        });
-        const last = sorted[sorted.length - 1];
-        return {
-          ticker, isin: last.isin, name: last.name,
-          shares, cost, realizedGain,
-          movements: sorted,
-        };
-      });
-    }
-
-    async function fetchEtfPrices(tickers, range) {
-      if (!tickers.length) return {};
-      const resp = await fetch(
-        `${SUPABASE_URL}/functions/v1/get-etf-price?tickers=${encodeURIComponent(tickers.join(','))}&range=${encodeURIComponent(range)}`,
-        { headers: { Authorization: `Bearer ${SUPABASE_ANON_KEY}`, apikey: SUPABASE_ANON_KEY } }
-      );
-      const json = await resp.json();
-      return json.prices || {};
-    }
-
-    const CHART_RANGES = [
-      { key: '1w',    label: '1S' },
-      { key: '1m',    label: '1M' },
-      { key: '6m',    label: '6M' },
-      { key: '1y',    label: '1A' },
-      { key: 'total', label: 'Total' },
-    ];
-    let etfChartRange = {}; // ticker -> rango seleccionado
-
-    function tickerSlug(ticker) { return ticker.replace(/[^a-zA-Z0-9]/g, '_'); }
-
-    async function renderInvestments() {
-      const positions = getInvestmentPositions();
-      const tickers = positions.map(p => p.ticker);
-      if (tickers.length) {
-        try { etfPrices = await fetchEtfPrices(tickers, '6m'); } catch (err) { console.error('Error al obtener precios:', err); }
-      }
-
-      let totalValue = 0, totalCost = 0;
-      const rows = positions.map(pos => {
-        const priceInfo = etfPrices[pos.ticker];
-        const currentPrice = priceInfo?.price;
-        const value = currentPrice != null ? pos.shares * currentPrice : null;
-        if (value != null) totalValue += value;
-        totalCost += pos.cost;
-        const gain = value != null ? value - pos.cost : null;
-        const gainPct = value != null && pos.cost > 0 ? (gain / pos.cost) * 100 : null;
-        return { ...pos, currentPrice, value, gain, gainPct };
-      });
-
-      document.getElementById('investTotalCost').textContent = `${fmt(totalCost)} €`;
-      document.getElementById('investTotalValue').textContent = tickers.length ? `${fmt(totalValue)} €` : '0,00 €';
-
-      const totalGain = totalValue - totalCost;
-      const totalGainPct = totalCost > 0 ? (totalGain / totalCost) * 100 : null;
-      const returnEl = document.getElementById('investReturn');
-      if (!tickers.length) {
-        returnEl.textContent = '—';
-        returnEl.className = 'text-2xl font-bold text-gray-400';
-      } else {
-        returnEl.textContent = `${totalGain >= 0 ? '+' : ''}${fmt(totalGain)} € (${totalGainPct >= 0 ? '+' : ''}${totalGainPct.toFixed(1)}%)`;
-        returnEl.className = `text-2xl font-bold ${totalGain >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
-      }
-
-      document.getElementById('investUpdated').textContent = tickers.length
-        ? `Precios de mercado con posible retraso · actualizado ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
-        : '';
-
-      const list = document.getElementById('investmentPositions');
-      if (!rows.length) {
-        list.innerHTML = `<div class="card p-6 text-center text-gray-400 text-sm">Aún no has añadido ninguna inversión</div>`;
-        return;
-      }
-      const mn = ['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-      list.innerHTML = rows.map(r => {
-        const slug = tickerSlug(r.ticker);
-        const activeRange = etfChartRange[r.ticker] || '6m';
-        const movesHtml = r.movements.map(m => {
-          const [,mm,dd] = m.date.split('-');
-          const isBuy = m.shares > 0;
-          return `
-            <div class="flex items-center justify-between px-1 py-2 border-t border-gray-50 text-xs">
-              <div class="flex items-center gap-2">
-                <span class="font-medium ${isBuy ? 'text-emerald-500' : 'text-red-400'}">${isBuy ? 'Compra' : 'Venta'}</span>
-                <span class="text-gray-400">${parseInt(dd)} ${mn[parseInt(mm)]}</span>
-              </div>
-              <span class="text-gray-600">${Math.abs(m.shares)} ud · ${fmt(m.price)} €/ud</span>
-            </div>`;
-        }).join('');
-        return `
-        <div class="card p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-1">
-            <div class="text-sm font-semibold text-gray-800 truncate pr-2">${r.name}</div>
-            <span class="text-xs text-gray-400 flex-shrink-0">${r.ticker}</span>
-          </div>
-          <div class="text-xs text-gray-400 mb-3">${r.shares} participaciones · coste ${fmt(r.cost)} €${r.realizedGain !== 0 ? ` · ganancia realizada <span class="${r.realizedGain >= 0 ? 'text-emerald-500' : 'text-red-400'} font-medium">${r.realizedGain >= 0 ? '+' : ''}${fmt(r.realizedGain)} €</span>` : ''}</div>
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <div class="text-lg font-bold text-gray-900">${r.value != null ? fmt(r.value) + ' €' : '—'}</div>
-              ${r.currentPrice != null ? `<div class="text-xs text-gray-400">${fmt(r.currentPrice)} €/ud</div>` : `<div class="text-xs text-red-400">Precio no disponible</div>`}
-            </div>
-            ${r.gain != null ? `
-            <div class="text-right">
-              <div class="text-sm font-semibold ${r.gain >= 0 ? 'text-emerald-500' : 'text-red-400'}">${r.gain >= 0 ? '+' : ''}${fmt(r.gain)} €</div>
-              <div class="text-xs ${r.gain >= 0 ? 'text-emerald-500' : 'text-red-400'}">${r.gainPct >= 0 ? '+' : ''}${r.gainPct.toFixed(1)}%</div>
-            </div>` : ''}
-          </div>
-          <canvas id="etfChart-${slug}" height="50"></canvas>
-          <div class="flex justify-center gap-1 mt-2 mb-3">
-            ${CHART_RANGES.map(cr => `
-              <button onclick="setEtfChartRange('${r.ticker}','${cr.key}')" data-range="${cr.key}" class="px-2 py-1 rounded-md text-xs font-medium transition ${cr.key === activeRange ? 'bg-gray-900 text-white' : 'text-gray-400 hover:bg-gray-100'}">${cr.label}</button>
-            `).join('')}
-          </div>
-          <button onclick="openSellModal('${r.ticker}', '${r.name.replace(/'/g,"\\'")}', ${r.shares})" class="w-full py-2 rounded-lg bg-white border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition mb-2" ${r.shares <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>
-            Vender participaciones
-          </button>
-          <details>
-            <summary class="text-xs text-gray-400 cursor-pointer select-none">Historial de movimientos (${r.movements.length})</summary>
-            <div class="mt-1">${movesHtml}</div>
-          </details>
-        </div>`;
-      }).join('');
-
-      etfChartInsts.forEach(c => c.destroy());
-      etfChartInsts = [];
-      rows.forEach(r => drawEtfChart(r.ticker, etfPrices[r.ticker]?.history));
-    }
-
-    function drawEtfChart(ticker, history) {
-      const slug = tickerSlug(ticker);
-      const ctx = document.getElementById(`etfChart-${slug}`)?.getContext('2d');
-      if (!ctx || !history || !history.length) return;
-      const first = history[0].close;
-      const last = history[history.length - 1].close;
-      const isUp = last >= first;
-      const inst = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: history.map(p => p.t),
-          datasets: [{
-            data: history.map(p => p.close),
-            borderColor: isUp ? '#10b981' : '#f43f5e',
-            backgroundColor: isUp ? 'rgba(16,185,129,0.08)' : 'rgba(244,63,94,0.08)',
-            fill: true, tension: 0.3, pointRadius: 0, borderWidth: 1.5,
-          }]
-        },
-        options: {
-          plugins: { legend: { display: false }, tooltip: { enabled: false } },
-          scales: { x: { display: false }, y: { display: false } },
-          animation: false,
-        }
-      });
-      etfChartInsts.push(inst);
-    }
-
-    async function setEtfChartRange(ticker, rangeKey) {
-      etfChartRange[ticker] = rangeKey;
-      const btnsWrap = document.getElementById(`etfChart-${tickerSlug(ticker)}`)?.nextElementSibling;
-      if (btnsWrap) {
-        [...btnsWrap.children].forEach(btn => {
-          const isActive = btn.dataset.range === rangeKey;
-          btn.className = `px-2 py-1 rounded-md text-xs font-medium transition ${isActive ? 'bg-gray-900 text-white' : 'text-gray-400 hover:bg-gray-100'}`;
-        });
-      }
-      try {
-        const prices = await fetchEtfPrices([ticker], rangeKey);
-        const history = prices[ticker]?.history;
-        const slug = tickerSlug(ticker);
-        const existingIdx = etfChartInsts.findIndex(c => c.canvas.id === `etfChart-${slug}`);
-        if (existingIdx !== -1) { etfChartInsts[existingIdx].destroy(); etfChartInsts.splice(existingIdx, 1); }
-        drawEtfChart(ticker, history);
-      } catch (err) {
-        console.error('Error al cambiar rango:', err);
-      }
-    }
-
-    function applyInvestmentPreset() {
-      const val = document.getElementById('iv-preset').value;
-      if (!val) return;
-      const [ticker, isin, name] = val.split('|');
-      document.getElementById('iv-ticker').value = ticker;
-      document.getElementById('iv-isin').value = isin;
-      document.getElementById('iv-name').value = name;
-    }
-
-    function openInvestmentModal() {
-      document.getElementById('investmentForm').reset();
-      document.getElementById('iv-date').value = new Date().toISOString().split('T')[0];
-      const m = document.getElementById('investmentModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeInvestmentModal() {
-      const m = document.getElementById('investmentModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
-    document.getElementById('investmentModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeInvestmentModal(); });
-
-    async function submitInvestment(event) {
-      event.preventDefault();
-      const shares = parseFloat(document.getElementById('iv-shares').value);
-      const price = parseFloat(document.getElementById('iv-price').value);
-      if (!shares || shares <= 0 || !price || price <= 0) return;
-      const btn = event.submitter;
-      btn.disabled = true; btn.textContent = 'Guardando...';
-      try {
-        const purchase = {
-          id: crypto.randomUUID(),
-          ticker: document.getElementById('iv-ticker').value.trim(),
-          isin: document.getElementById('iv-isin').value.trim(),
-          name: document.getElementById('iv-name').value.trim(),
-          shares, price,
-          date: document.getElementById('iv-date').value,
-        };
-        await dbInsertInvestmentPurchase(purchase);
-        investmentPurchases.unshift(purchase);
-        closeInvestmentModal();
-        await renderInvestments();
-        showToast('Compra añadida');
-      } catch (err) {
-        console.error(err);
-        showToast('Error al guardar la compra', true);
-      }
-      btn.disabled = false; btn.textContent = 'Guardar compra';
-    }
-
-    let sellTicker = null, sellName = null, sellMaxShares = 0;
-
-    function openSellModal(ticker, name, maxShares) {
-      sellTicker = ticker; sellName = name; sellMaxShares = maxShares;
-      document.getElementById('sellForm').reset();
-      document.getElementById('sl-date').value = new Date().toISOString().split('T')[0];
-      document.getElementById('sl-shares').max = maxShares;
-      document.getElementById('sellModalSubtitle').textContent = `${name} · tienes ${maxShares} participaciones`;
-      const m = document.getElementById('sellModal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeSellModal() {
-      const m = document.getElementById('sellModal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
-    document.getElementById('sellModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeSellModal(); });
-
-    async function submitSell(event) {
-      event.preventDefault();
-      const shares = parseFloat(document.getElementById('sl-shares').value);
-      const price = parseFloat(document.getElementById('sl-price').value);
-      if (!shares || shares <= 0 || !price || price <= 0) return;
-      if (shares > sellMaxShares) { showToast('No puedes vender más participaciones de las que tienes', true); return; }
-      const btn = event.submitter;
-      btn.disabled = true; btn.textContent = 'Guardando...';
-      try {
-        const existing = investmentPurchases.find(p => p.ticker === sellTicker);
-        const sell = {
-          id: crypto.randomUUID(),
-          ticker: sellTicker,
-          isin: existing?.isin || '',
-          name: sellName,
-          shares: -shares,
-          price,
-          date: document.getElementById('sl-date').value,
-        };
-        await dbInsertInvestmentPurchase(sell);
-        investmentPurchases.unshift(sell);
-        closeSellModal();
-        await renderInvestments();
-        showToast('Venta registrada');
-      } catch (err) {
-        console.error(err);
-        showToast('Error al registrar la venta', true);
-      }
-      btn.disabled = false; btn.textContent = 'Confirmar venta';
     }
 
     // ── BLOQUEO DE ZOOM (Safari iOS ignora el meta viewport) ──────────
