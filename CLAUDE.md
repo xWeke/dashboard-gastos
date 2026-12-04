@@ -60,7 +60,7 @@ informe PDF. No es un duplicado.
 | `fixed_expenses` | Cuotas fijas mensuales; el gasto del mes se genera solo al cargar si ya ha llegado el día (`generatePendingFixedExpenses`) |
 | `budget` | Presupuesto por mes |
 | `profiles` | Nombre, apellidos y teléfono del usuario (se crea al registrarse; editable en Ajustes) |
-| `savings` | Movimientos de ahorro (aportación +, retirada −); un gasto de categoría **Ahorro** crea uno vinculado por `expense_id` |
+| `savings` | Movimientos de ahorro (aportación +, retirada −); un gasto de categoría **Ahorro** crea uno vinculado por `expense_id` (y se sincroniza al editar el gasto). Columna `tipo`: `'ajuste'` para los ajustes del total («Ajustar total»), que suman al total pero **no** al ahorrado del mes |
 | `investment_purchases` | Compras de inversión. **La vista de inversiones se quitó** (se rehará); solo queda el borrado en cascada al eliminar un gasto de categoría Inversiones |
 
 Al borrar un gasto se borra también su registro vinculado en `savings` / `investment_purchases`.
@@ -85,7 +85,9 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   recurrentes, exportar, ajustes, modo oscuro, cerrar sesión).
 - Vista Gastos dividida en 4 secciones con **menú inferior** fijo (`#navInferior`, `irSeccion()`;
   solo se ve en Gastos) con un botón **Añadir** en el centro:
-  - `#sec-resumen`: cifra del mes con barra de presupuesto, accesos rápidos en círculos, «En qué
+  - `#sec-resumen`: **gastado** del mes (negro; **sin** los gastos de categoría `ahorro`) y **ahorrado**
+    (verde: suma de `savings` del mes, aportaciones − retiradas). Barra de presupuesto en dos tramos
+    (negro gastado + verde ahorrado) con sus % debajo; «Te quedan» = presupuesto − gastado − ahorrado. accesos rápidos en círculos, «En qué
     gastas» (top 4 categorías) y «Últimos movimientos» (3)
     → `renderResumen()`.
   - `#sec-categorias`: lista solo con las categorías con gasto, de mayor a menor; la barra es el
