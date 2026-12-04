@@ -8,38 +8,165 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          colors: { cream: '#f0ebe3', 'cream-dark': '#e8e0d5' },
-          fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'] }
+          fontFamily: {
+            sans: ['"IBM Plex Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+          }
         }
       }
-    }
+    };
+    // Tema antes de pintar: preferencia guardada o, si no hay, la del sistema
+    (function () {
+      try {
+        const v = localStorage.getItem('gastos_dark');
+        const oscuro = v === null ? matchMedia('(prefers-color-scheme: dark)').matches : v === '1';
+        if (oscuro) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
   </script>
   <style>
+    /* ══ ESTILO ENTERPRISE (claro + oscuro) ══════════════════════════
+       Todo el color sale de estos tokens. Las clases de Tailwind de gris/blanco
+       del HTML se reasignan abajo a los tokens (prefijo «html» = más específico
+       que Tailwind, sin !important). El estilo anterior está en la rama git
+       «estilo-clasico». */
+    :root {
+      --bg: #f6f7f9;
+      --panel: #ffffff;           /* tarjetas */
+      --panel-solido: #ffffff;    /* modales, menús, botones */
+      --panel-2: #f4f4f5;         /* zonas hundidas: pistas, segmentados */
+      --campo: #ffffff;           /* inputs */
+      --linea: #e4e4e7;
+      --linea-fuerte: #d4d4d8;
+      --t1: #09090b;              /* títulos y cifras */
+      --t2: #3f3f46;
+      --suave: #71717a;
+      --tenue: #a1a1aa;
+      --hover: rgba(9, 9, 11, .04);
+      --primario: #0c5cab;
+      --primario-hover: #0a4f94;
+      --primario-claro: #0c5cab;  /* líneas de gráficas, foco */
+      --area: rgba(12, 92, 171, .10);
+      --barra: rgba(12, 92, 171, .75);
+      --sombra: 0 1px 2px rgba(9, 9, 11, .04), 0 1px 1px rgba(9, 9, 11, .02);
+      --brillo: rgba(12, 92, 171, .07);
+      --brillo-2: rgba(16, 185, 129, .04);
+      --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    html.dark {
+      color-scheme: dark;
+      --bg: #09090b;
+      --panel: rgba(255, 255, 255, .035);
+      --panel-solido: #131316;
+      --panel-2: rgba(255, 255, 255, .06);
+      --campo: rgba(255, 255, 255, .04);
+      --linea: rgba(255, 255, 255, .08);
+      --linea-fuerte: rgba(255, 255, 255, .14);
+      --t1: #fafafa;
+      --t2: #d4d4d8;
+      --suave: #a1a1aa;
+      --tenue: #71717a;
+      --hover: rgba(255, 255, 255, .05);
+      --primario: #0c5cab;
+      --primario-hover: #0e68c2;
+      --primario-claro: #3b8fe0;
+      --area: rgba(59, 143, 224, .15);
+      --barra: rgba(59, 143, 224, .8);
+      --sombra: none;
+      --brillo: rgba(12, 92, 171, .22);
+      --brillo-2: rgba(16, 185, 129, .08);
+      --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    }
+
     html, body { touch-action: pan-x pan-y; }
-    body { background-color: #f0ebe3; }
-    .progress-bar { height: 3px; border-radius: 2px; background: #e5e7eb; overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
-    .card { background: white; border-radius: 16px; }
-    input[type="text"]:focus { outline: none; }
-    .modal-bg { background: rgba(0,0,0,0.3); backdrop-filter: blur(2px); }
-    select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
+    html body {
+      background-color: var(--bg); color: var(--t1);
+      background-image: radial-gradient(900px 480px at 10% -10%, var(--brillo), transparent 70%),
+                        radial-gradient(700px 400px at 100% 0%, var(--brillo-2), transparent 70%);
+      background-attachment: fixed; background-repeat: no-repeat;
+    }
+
+    /* ── Superficies ─────────────────────────────────────────── */
+    html .card { background: var(--panel); border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra); }
+    html.dark .card { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    html .card.hover\:shadow-md:hover { border-color: var(--linea-fuerte); }
+    html .bg-white { background-color: var(--panel-solido); }
+    html .bg-gray-50, html .bg-gray-100 { background-color: var(--panel-2); }
+    html .bg-\[\#f0ebe3\] { background-color: var(--bg); }
+    html header.bg-\[\#f0ebe3\] { background: transparent; border-bottom: 1px solid var(--linea); margin-bottom: 1rem; }
+    html .bg-emerald-600 { background-color: var(--primario); }
+    html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, .12); }
+    html.dark .bg-red-50 { background-color: rgba(239, 68, 68, .12); }
+    html .rounded-xl { border-radius: 10px; }
+    html .rounded-2xl { border-radius: 14px; }
+    html .rounded-t-2xl { border-top-left-radius: 14px; border-top-right-radius: 14px; }
+    html .shadow-sm:not(.card) { box-shadow: var(--sombra); }
+    .modal-bg { background: rgba(0, 0, 0, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    html .modal-inner { border: 1px solid var(--linea); }
     .modal-inner { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+
+    /* ── Texto ───────────────────────────────────────────────── */
+    html .text-gray-900, html .text-gray-800 { color: var(--t1); }
+    html .text-gray-700, html .text-gray-600 { color: var(--t2); }
+    html .text-gray-500 { color: var(--suave); }
+    html .text-gray-400, html .text-gray-300 { color: var(--tenue); }
+    html .hover\:text-gray-600:hover { color: var(--t1); }
+    html .placeholder-gray-400::placeholder, html input::placeholder { color: var(--tenue); }
+    /* Títulos de sección de la página: etiqueta pequeña en mayúsculas */
+    html main h2.text-base { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--suave); }
+    /* Cifras en monoespaciada (se alinean como en una app de banca) */
+    .num, #summaryTotal, #donutAmount, #savingsTotal, #summaryAvailable, #summaryPct, #summaryVsPrev,
+    #summaryDaily, #summaryWeekly { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+    /* ── Bordes y separadores ────────────────────────────────── */
+    html .border-gray-100 { border-color: var(--linea); }
+    html .border-gray-200 { border-color: var(--linea-fuerte); }
+    html .divide-gray-50 > :not([hidden]) ~ :not([hidden]) { border-color: var(--linea); }
+
+    /* ── Botones ─────────────────────────────────────────────── */
+    html .bg-gray-900 { background-color: var(--primario); }
+    html .hover\:bg-gray-800:hover { background-color: var(--primario-hover); }
+    html .hover\:bg-gray-50:hover, html .hover\:bg-white\/60:hover { background-color: var(--hover); }
+    html :focus-visible { outline: 2px solid var(--primario-claro); outline-offset: 2px; }
+
+    /* ── Campos ──────────────────────────────────────────────── */
+    html input[type="text"], html input[type="number"], html input[type="date"], html input[type="month"],
+    html input[type="email"], html input[type="password"], html input[type="tel"], html select, html textarea {
+      background-color: var(--campo); color: var(--t1); border-color: var(--linea-fuerte);
+    }
+    html input:focus, html select:focus, html textarea:focus {
+      outline: none; border-color: var(--primario-claro); box-shadow: 0 0 0 3px rgba(12, 92, 171, .18);
+    }
+    html input:disabled { opacity: .7; }
+    select { appearance: none; background-image: var(--flecha); background-repeat: no-repeat; background-position: right 8px center; }
+    html select option { background: var(--panel-solido); color: var(--t1); }
+
+    /* ── Chips de categoría (icono con tinte de su color) ───── */
+    .cat-chip { background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+    .cat-card { position: relative; overflow: hidden; }
+    .cat-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--c); }
+
+    .progress-bar { height: 3px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
 
     /* ── LOADING ───────────────────────────────────────────── */
     #loadingOverlay {
       position: fixed; inset: 0; z-index: 9998;
-      background: rgba(240,235,227,0.85); backdrop-filter: blur(4px);
+      background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(4px);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
     }
     #loadingOverlay.hidden { display: none; }
     .spinner {
-      width: 32px; height: 32px; border: 3px solid #e5e7eb;
-      border-top-color: #374151; border-radius: 50%;
+      width: 32px; height: 32px; border: 3px solid var(--linea-fuerte);
+      border-top-color: var(--primario-claro); border-radius: 50%;
       animation: spin 0.7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -47,47 +174,12 @@
     /* ── TOAST ─────────────────────────────────────────────── */
     #toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
-      background: #1f2937; color: white; padding: 10px 18px; border-radius: 10px;
+      background: #18181b; color: #fafafa; border: 1px solid rgba(255, 255, 255, .1); padding: 10px 18px; border-radius: 10px;
       font-size: 13px; font-weight: 500; z-index: 9999;
       transition: transform 0.3s ease; pointer-events: none;
     }
     #toast.show { transform: translateX(-50%) translateY(0); }
     #toast.error { background: #dc2626; }
-
-    /* ── DARK MODE ─────────────────────────────────────────── */
-    html.dark { color-scheme: dark; }
-    html.dark body { background-color: #111827 !important; }
-    html.dark header { background-color: #111827 !important; }
-    html.dark .card { background: #1f2937 !important; }
-    html.dark .bg-white { background-color: #1f2937 !important; }
-    html.dark #loadingOverlay { background: rgba(17,24,39,0.85); }
-    html.dark .spinner { border-color: #374151; border-top-color: #9ca3af; }
-    html.dark .text-gray-900 { color: #f9fafb !important; }
-    html.dark .text-gray-800 { color: #f3f4f6 !important; }
-    html.dark .text-gray-700 { color: #e5e7eb !important; }
-    html.dark .text-gray-600 { color: #d1d5db !important; }
-    html.dark .text-gray-500 { color: #9ca3af !important; }
-    html.dark .text-gray-400 { color: #6b7280 !important; }
-    html.dark .border-gray-100 { border-color: #374151 !important; }
-    html.dark .border-gray-200 { border-color: #4b5563 !important; }
-    html.dark .divide-gray-50 > * { border-color: #374151 !important; }
-    html.dark .progress-bar { background: #374151; }
-    html.dark .hover\:bg-gray-50:hover { background-color: #374151 !important; }
-    html.dark .hover\:bg-white\/60:hover { background-color: rgba(255,255,255,0.08) !important; }
-    html.dark input[type="text"], html.dark input[type="number"],
-    html.dark input[type="date"], html.dark select {
-      background-color: #374151 !important; border-color: #4b5563 !important; color: #f3f4f6 !important;
-    }
-    html.dark input::placeholder { color: #6b7280 !important; }
-    html.dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important; }
-    html.dark #periodMenu { background-color: #1f2937 !important; border-color: #374151 !important; }
-    html.dark #periodMenu button { color: #e5e7eb !important; }
-    html.dark #periodMenu button:hover { background-color: #374151 !important; }
-    html.dark #mobileMenu { background-color: #1f2937 !important; border-color: #374151 !important; }
-    html.dark #mobileMenu button { color: #e5e7eb !important; }
-    html.dark #mobileMenu button:hover { background-color: #374151 !important; }
-    html.dark #toast { background: #374151; }
-    html.dark #toast.error { background: #dc2626; }
   </style>
 </head>
 <body class="min-h-screen font-sans">
@@ -107,26 +199,26 @@
       </div>
 
       <!-- FORMULARIO LOGIN -->
-      <div id="loginForm" class="card p-6 shadow-sm space-y-4">
+      <form id="loginForm" onsubmit="event.preventDefault(); handleLogin()" class="card p-6 shadow-sm space-y-4">
         <div id="loginError" class="hidden text-xs text-red-500 bg-red-50 px-3 py-2 rounded-lg"></div>
         <div>
           <label class="text-xs font-medium text-gray-500 block mb-1">Email</label>
-          <input id="auth-email" type="email" placeholder="tu@email.com" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+          <input id="auth-email" type="email" autocomplete="email" placeholder="tu@email.com" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
         </div>
         <div>
           <label class="text-xs font-medium text-gray-500 block mb-1">Contraseña</label>
-          <input id="auth-password" type="password" placeholder="••••••••" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
         </div>
-        <button id="loginBtn" onclick="handleLogin()" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
+        <button id="loginBtn" type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
           Entrar
         </button>
-        <button onclick="showRegisterForm()" class="w-full py-2 text-sm text-gray-400 hover:text-gray-600 transition">
+        <button type="button" onclick="showRegisterForm()" class="w-full py-2 text-sm text-gray-400 hover:text-gray-600 transition">
           ¿No tienes cuenta? Regístrate
         </button>
-      </div>
+      </form>
 
       <!-- FORMULARIO REGISTRO -->
-      <div id="registerForm" class="hidden card p-6 shadow-sm space-y-4">
+      <form id="registerForm" onsubmit="event.preventDefault(); handleRegister()" class="hidden card p-6 shadow-sm space-y-4">
         <div id="registerError" class="hidden text-xs text-red-500 bg-red-50 px-3 py-2 rounded-lg"></div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -150,13 +242,13 @@
           <label class="text-xs font-medium text-gray-500 block mb-1">Contraseña</label>
           <input id="reg-password" type="password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
         </div>
-        <button id="registerBtn" onclick="handleRegister()" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
+        <button id="registerBtn" type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
           Crear cuenta
         </button>
-        <button onclick="showLoginForm()" class="w-full py-2 text-sm text-gray-400 hover:text-gray-600 transition">
+        <button type="button" onclick="showLoginForm()" class="w-full py-2 text-sm text-gray-400 hover:text-gray-600 transition">
           ¿Ya tienes cuenta? Inicia sesión
         </button>
-      </div>
+      </form>
 
     </div>
   </div>
@@ -795,6 +887,8 @@
         clearTimeout(inactivityTimer);
         showLoginScreen(true);
         showLoginForm();
+        setLoginLoading(false);                            // el botón se quedó en «Cargando...» del último login
+        document.getElementById('auth-password').value = ''; // no dejar la contraseña escrita tras cerrar sesión
         expenses = []; BUDGET_TOTAL = 0; savings = [];
         showGastosView();
         renderAll(currentMonth);
@@ -926,6 +1020,10 @@
       renderAll(currentMonth);
     }
 
+    // ── COLORES DEL TEMA PARA GRÁFICAS ─────────────────────────────
+    function colorTema(nombre) { return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim(); }
+    Chart.defaults.font.family = '"IBM Plex Sans", -apple-system, sans-serif';
+
     // ── DONUT CHART ──────────────────────────────────────────────────
     let donutChartInst;
     function renderDonut(month) {
@@ -937,7 +1035,7 @@
       if (donutChartInst) donutChartInst.destroy();
       donutChartInst = new Chart(ctx, {
         type: 'doughnut',
-        data: { datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 4 }] },
+        data: { datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: colorTema('--panel-solido'), hoverOffset: 4 }] },
         options: {
           maintainAspectRatio: false,
           cutout: '68%',
@@ -953,12 +1051,12 @@
       document.getElementById('categoryGrid').innerHTML = Object.entries(CATEGORIES).map(([key, cat]) => {
         const spent = totals[key] || 0;
         return `
-          <div class="card p-4 shadow-sm hover:shadow-md transition cursor-default">
+          <div class="card cat-card p-4 shadow-sm hover:shadow-md transition cursor-default" style="--c:${cat.color}">
             <div class="flex items-center gap-2 mb-3">
-              <span class="text-base">${cat.icon}</span>
+              <span class="cat-chip w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0">${cat.icon}</span>
               <span class="text-xs text-gray-500 font-medium">${cat.label}</span>
             </div>
-            <div class="text-xl font-bold text-gray-800">${fmt(spent)} €</div>
+            <div class="num text-xl font-semibold text-gray-800">${fmt(spent)} €</div>
           </div>`;
       }).join('');
     }
@@ -977,10 +1075,10 @@
       if (trendChartInst) trendChartInst.destroy();
       trendChartInst = new Chart(ctx, {
         type: 'line',
-        data: { labels, datasets: [{ data, borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,0.1)', fill: true, tension: 0.4, pointBackgroundColor: '#f43f5e', pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 }] },
+        data: { labels, datasets: [{ data, borderColor: colorTema('--primario-claro'), backgroundColor: colorTema('--area'), fill: true, tension: 0.35, pointBackgroundColor: colorTema('--primario-claro'), pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 }] },
         options: {
           plugins: { legend: { display: false } },
-          scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#9ca3af' } }, y: { display: false } },
+          scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: colorTema('--tenue') } }, y: { display: false } },
           animation: { duration: 600 }
         }
       });
@@ -1002,10 +1100,10 @@
       if (dailyChartInst) dailyChartInst.destroy();
       dailyChartInst = new Chart(ctx, {
         type: 'bar',
-        data: { labels: days, datasets: [{ data, backgroundColor: 'rgba(251,146,60,0.7)', borderRadius: 3, borderSkipped: false }] },
+        data: { labels: days, datasets: [{ data, backgroundColor: colorTema('--barra'), borderRadius: 3, borderSkipped: false }] },
         options: {
           plugins: { legend: { display: false } },
-          scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#9ca3af', maxTicksLimit: 10 } }, y: { display: false } },
+          scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, color: colorTema('--tenue'), maxTicksLimit: 10 } }, y: { display: false } },
           animation: { duration: 500 }
         }
       });
@@ -1029,13 +1127,13 @@
         const [,m,d] = e.date.split('-');
         return `
           <div class="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition group">
-            <div class="w-9 h-9 rounded-full flex items-center justify-center text-base flex-shrink-0" style="background:${cat.bg}">${cat.icon}</div>
+            <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base flex-shrink-0" style="--c:${cat.color}">${cat.icon}</div>
             <div class="flex-1 min-w-0">
               <div class="text-sm font-medium text-gray-800 truncate">${e.desc}</div>
               <div class="text-xs text-gray-400">${cat.label} · ${parseInt(d)} ${mn[parseInt(m)]}</div>
             </div>
             <div class="flex items-center gap-2">
-              <span class="text-sm font-semibold text-gray-700">−${fmt(e.amount)} €</span>
+              <span class="num text-sm font-semibold text-gray-700">−${fmt(e.amount)} €</span>
               <button onclick="openEditModal('${e.id}')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-blue-400">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
               </button>
@@ -1181,7 +1279,7 @@
         const cat = CATEGORIES[f.cat];
         return `
           <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-gray-100">
-            <div class="w-9 h-9 rounded-full flex items-center justify-center text-base flex-shrink-0" style="background:${cat.bg}">${cat.icon}</div>
+            <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base flex-shrink-0" style="--c:${cat.color}">${cat.icon}</div>
             <div class="flex-1 min-w-0">
               <div class="text-sm font-medium text-gray-800 truncate">${f.desc}</div>
               <div class="text-xs text-gray-400">${cat.label} · día ${f.day} de cada mes</div>
@@ -1267,7 +1365,7 @@
         const [ey, em] = s.lastDate.split('-');
         return `
           <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-gray-100">
-            <div class="w-9 h-9 rounded-full flex items-center justify-center text-base flex-shrink-0" style="background:${cat.bg}">${cat.icon}</div>
+            <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base flex-shrink-0" style="--c:${cat.color}">${cat.icon}</div>
             <div class="flex-1 min-w-0">
               <div class="text-sm font-medium text-gray-800 truncate">${s.desc}</div>
               <div class="text-xs text-gray-400">${cat.label} · quedan ${s.remaining} cuota${s.remaining === 1 ? '' : 's'} · fin ${MONTH_NAMES[parseInt(em)-1].slice(0,3)} ${ey}</div>
@@ -1463,9 +1561,9 @@
         const cat = CATEGORIES[e.cat];
         const [,m,d] = e.date.split('-');
         return `<div class="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition">
-          <div class="w-9 h-9 rounded-full flex items-center justify-center text-base" style="background:${cat.bg}">${cat.icon}</div>
+          <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base" style="--c:${cat.color}">${cat.icon}</div>
           <div class="flex-1 min-w-0"><div class="text-sm font-medium text-gray-800 truncate">${e.desc}</div><div class="text-xs text-gray-400">${cat.label} · ${parseInt(d)} ${mn[parseInt(m)]}</div></div>
-          <span class="text-sm font-semibold text-gray-700">−${fmt(e.amount)} €</span>
+          <span class="num text-sm font-semibold text-gray-700">−${fmt(e.amount)} €</span>
         </div>`;
       }).join('');
     });
@@ -1544,17 +1642,14 @@
       document.documentElement.classList.toggle('dark', isDark);
       document.getElementById('iconMoon').classList.toggle('hidden', isDark);
       document.getElementById('iconSun').classList.toggle('hidden', !isDark);
-      if (donutChartInst) {
-        donutChartInst.data.datasets[0].borderColor = isDark ? '#1f2937' : '#fff';
-        donutChartInst.update('none');
-      }
+      if (donutChartInst) renderAll(currentMonth); // las gráficas leen los colores del tema al pintarse
     }
     function toggleDark() {
       const isDark = !document.documentElement.classList.contains('dark');
       localStorage.setItem('gastos_dark', isDark ? '1' : '0');
       applyDark(isDark);
     }
-    if (localStorage.getItem('gastos_dark') === '1') applyDark(true);
+    applyDark(document.documentElement.classList.contains('dark')); // el tema ya se fijó en <head>
 
     // ── SETTINGS ────────────────────────────────────────────────────
     async function openSettingsModal() {
@@ -1944,7 +2039,7 @@ new Chart(document.getElementById('chart'), {
               <div class="text-sm font-medium text-gray-800 truncate">${isIn ? 'Aportación' : 'Retirada'}${s.note ? ' · ' + s.note : ''}</div>
               <div class="text-xs text-gray-400">${parseInt(d)} ${mn[parseInt(m)]}</div>
             </div>
-            <span class="text-sm font-semibold ${isIn ? 'text-emerald-500' : 'text-red-400'}">${isIn ? '+' : ''}${fmt(s.amount)} €</span>
+            <span class="num text-sm font-semibold ${isIn ? 'text-emerald-500' : 'text-red-400'}">${isIn ? '+' : ''}${fmt(s.amount)} €</span>
             <button onclick="deleteSaving('${s.id}')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-red-400">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
             </button>

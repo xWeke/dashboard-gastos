@@ -1,138 +1,87 @@
-# Dashboard de Gastos Mensuales
+# Dashboard de Gastos
 
-Aplicación web interactiva para visualizar y gestionar gastos mensuales personales. Permite registrar, categorizar y analizar el historial de gastos mediante gráficos y tablas dinámicas.
+Web personal para registrar y analizar gastos mensuales, con cuentas de usuario y datos en
+Supabase. Textos de la web y conversaciones con el usuario en **español**.
 
-## Stack Tecnológico
+- Web: https://xweke.github.io/dashboard-gastos/ (GitHub Pages, rama `main`, raíz, sin build)
+- Repo: https://github.com/xWeke/dashboard-gastos
+- Supabase: proyecto `xslyugmpymyarehsewzi` (https://supabase.com/dashboard/project/xslyugmpymyarehsewzi)
 
-- **Frontend**: React 18 + TypeScript + Vite
-- **Estilos**: Tailwind CSS
-- **Gráficos**: Recharts
-- **Estado global**: Zustand
-- **Persistencia**: localStorage (MVP) → opcional migrar a backend
-- **Validación de formularios**: React Hook Form + Zod
-- **Fechas**: date-fns
-- **Iconos**: Lucide React
+## Stack
 
-## Estructura del Proyecto
+Todo está en **un único `index.html`** (HTML + `<script>` en línea), sin npm ni build:
 
-```
-Dashboard_Gastos/
-├── public/
-├── src/
-│   ├── components/
-│   │   ├── charts/          # Componentes de gráficos (BarChart, PieChart, LineChart)
-│   │   ├── dashboard/       # Tarjetas de resumen, KPIs
-│   │   ├── expenses/        # Formulario, tabla y filtros de gastos
-│   │   └── ui/              # Componentes base reutilizables (Button, Modal, Input)
-│   ├── store/
-│   │   └── useExpenseStore.ts   # Store Zustand con gastos y categorías
-│   ├── types/
-│   │   └── expense.ts           # Tipos: Expense, Category, MonthlyReport
-│   ├── utils/
-│   │   ├── calculations.ts      # Totales, promedios, comparativas
-│   │   └── formatters.ts        # Formateo de moneda y fechas
-│   ├── hooks/
-│   │   └── useExpenses.ts       # Hook con lógica derivada del store
-│   ├── App.tsx
-│   └── main.tsx
-├── CLAUDE.md
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
-└── tailwind.config.ts
-```
+- **Tailwind** por CDN (`cdn.tailwindcss.com`)
+- **Supabase JS v2** por CDN: auth + base de datos (cliente `db`, clave anon en el propio HTML)
+- **Chart.js 4.4.0**: donut por categoría, tendencia y gasto diario
+- **SheetJS (xlsx 0.18.5)**: exportar a Excel
 
-## Modelo de Datos
+Hay **dos** `<script>` de Chart.js y los dos hacen falta: el de la línea ~9 es para la página y
+el de dentro de `exportPDF()` (escapado como `<\/script>`) va en la ventana nueva que genera el
+informe PDF. No es un duplicado.
 
-```typescript
-// src/types/expense.ts
+## Estilo visual: «Enterprise» (claro + oscuro)
 
-type Category =
-  | 'alimentacion'
-  | 'transporte'
-  | 'vivienda'
-  | 'salud'
-  | 'entretenimiento'
-  | 'ropa'
-  | 'educacion'
-  | 'otros';
+- Inspirado en la skill Enterprise de typeui.sh (no instalada; aplicado a mano). El estilo
+  anterior (fondo crema `#f0ebe3`, botones negros) está guardado en la rama git **`estilo-clasico`**.
+- **Todo el color sale de tokens CSS** en el `<style>` del `<head>`: `:root` (claro) y `html.dark`
+  (oscuro): `--bg`, `--panel`, `--panel-solido`, `--panel-2`, `--campo`, `--linea(-fuerte)`, `--t1`,
+  `--t2`, `--suave`, `--tenue`, `--primario` (`#0c5cab`), `--primario-claro`, `--area`, `--barra`.
+- El HTML sigue usando clases de Tailwind de gris/blanco (`bg-white`, `text-gray-800`,
+  `border-gray-200`, `bg-gray-900`…); la hoja las **reasigna a los tokens** con selectores
+  prefijados con `html` (más específicos que Tailwind, sin `!important`). Al añadir HTML nuevo,
+  usar esas mismas clases y se adaptará solo a los dos temas.
+- Tipografía: **IBM Plex Sans**; cifras en **IBM Plex Mono** (clase `.num` o por id en el resumen).
+- Categorías: `.cat-card` (franja de su color a la izquierda) y `.cat-chip` (icono con tinte),
+  ambos leen `--c` (el `color` de `CATEGORIES`) en `style`.
+- Gráficas: leen los colores con `colorTema('--token')` al pintarse; `applyDark()` llama a
+  `renderAll()` para repintarlas al cambiar de tema.
+- Tema inicial: preferencia guardada (`localStorage gastos_dark`) o, si no hay, la del sistema;
+  se fija en un script del `<head>` antes de pintar (sin parpadeo).
+- El informe PDF (`exportPDF`) tiene sus propios estilos y no usa estos tokens.
 
-interface Expense {
-  id: string;           // uuid
-  description: string;
-  amount: number;       // siempre positivo, en moneda local
-  category: Category;
-  date: string;         // ISO 8601: "YYYY-MM-DD"
-  note?: string;
-}
+## Datos (tablas de Supabase)
 
-interface MonthlyReport {
-  month: string;        // "YYYY-MM"
-  total: number;
-  byCategory: Record<Category, number>;
-  expenses: Expense[];
-}
-```
+| Tabla | Uso |
+|---|---|
+| `expenses` | Gastos (`cat`, importe, fecha, nota…; `group_id` para series recurrentes) |
+| `fixed_expenses` | Cuotas fijas mensuales; el gasto del mes se genera solo al cargar si ya ha llegado el día (`generatePendingFixedExpenses`) |
+| `budget` | Presupuesto por mes |
+| `profiles` | Nombre, apellidos y teléfono del usuario (se crea al registrarse; editable en Ajustes) |
+| `savings` | Movimientos de ahorro (aportación +, retirada −); un gasto de categoría **Ahorro** crea uno vinculado por `expense_id` |
+| `investment_purchases` | Compras de inversión. **La vista de inversiones se quitó** (se rehará); solo queda el borrado en cascada al eliminar un gasto de categoría Inversiones |
 
-## Funcionalidades del Dashboard
+Al borrar un gasto se borra también su registro vinculado en `savings` / `investment_purchases`.
 
-### Vista principal
-- **Resumen del mes actual**: total gastado, número de transacciones, categoría con más gasto
-- **Comparativa**: diferencia porcentual respecto al mes anterior
-- **Gráfico de barras**: gastos por categoría del mes seleccionado
-- **Gráfico de líneas**: evolución de gastos de los últimos 6 meses
-- **Gráfico de torta**: distribución porcentual por categoría
+## Funcionalidades
 
-### Gestión de gastos
-- Formulario para agregar/editar gastos (descripción, monto, categoría, fecha)
-- Tabla con paginación, ordenamiento y filtros (por mes, categoría, rango de monto)
-- Eliminar gasto con confirmación
-- Importar/exportar CSV
+- Login / registro / cierre de sesión con Supabase Auth; **cierre automático tras 30 min de
+  inactividad** (`INACTIVITY_LIMIT_MS`).
+- Categorías en el objeto `CATEGORIES` (etiqueta, color, icono y presupuesto orientativo):
+  vivienda, comida, transporte, ocio, educacion, compras, facturas, creditos, ahorro, salud,
+  viajes, regalos, inversiones, suscripciones, otras. Para añadir una, basta con añadirla ahí.
+- Gasto puntual, **fijo** (cuota mensual sin fin) o **recurrente** (día del mes + «repetir hasta»);
+  las series recurrentes se pueden cancelar desde un mes en adelante.
+- Resumen del mes, rejilla por categoría, donut, tendencia, gasto diario, movimientos (editar/borrar).
+- Selector de mes/año y de periodo; vista **Ahorro** aparte.
+- Modo oscuro (`applyDark` / `toggleDark`), exportación a **Excel** y **PDF**.
+- En iOS se bloquea el zoom por gesto (Safari ignora el meta viewport).
 
-### Navegación
-- Selector de mes para ver histórico
-- Barra lateral con menú: Dashboard, Gastos, Categorías, Reportes
+## Atajo de iOS (Apple Pay → gasto)
 
-## Convenciones de Código
+- Edge Function `add-expense-shortcut` en Supabase (desplegada desde el editor del dashboard, no
+  está en este repo).
+- Atajo «Añadir gasto» (importe → categoría → POST a la function) disparado por una automatización
+  al acercar una tarjeta de Cartera para pagar.
+- **Solo funciona para un usuario** (el del propio dueño); no está pensado para más usuarios tal cual.
+- Pendiente: registrar también los pagos online con la tarjeta Imagin usando su notificación como
+  disparador. Falta decidir entre leer importe/comercio del texto (automático pero frágil) o solo
+  disparar el atajo y meter los datos a mano.
 
-- **Componentes**: PascalCase, un componente por archivo
-- **Hooks**: prefijo `use`, en `/hooks`
-- **Store**: un store central en `useExpenseStore.ts`; no duplicar estado derivado en otros stores
-- **Tipos**: definir en `/types`, importar donde se necesiten; nunca usar `any`
-- **Estilos**: solo clases Tailwind, sin CSS inline ni archivos `.css` (excepto `index.css` base)
-- **Funciones puras**: lógica de cálculo siempre en `/utils`, nunca dentro de componentes
-- **IDs**: generar con `crypto.randomUUID()`
-- **Moneda**: almacenar en número (`number`), formatear solo en presentación con `formatters.ts`
+## Convenciones
 
-## Comandos de Desarrollo
-
-```bash
-npm install          # Instalar dependencias
-npm run dev          # Servidor de desarrollo en http://localhost:5173
-npm run build        # Build de producción
-npm run preview      # Preview del build
-npm run typecheck    # Verificar tipos TypeScript sin compilar
-npm run lint         # ESLint
-```
-
-## Persistencia con localStorage
-
-El store Zustand persiste automáticamente en `localStorage` bajo la clave `expenses-store` usando el middleware `persist`. No se requiere backend en el MVP. Si se migra a API REST:
-- Agregar `/src/api/` con funciones fetch tipadas
-- Mover la lógica de persistencia fuera del store
-
-## Criterios de Calidad
-
-- Sin errores de TypeScript en `npm run typecheck`
-- Sin warnings de ESLint en `npm run lint`
-- Todos los montos siempre mayores a cero (validar con Zod en el formulario)
-- Las fechas deben pertenecer al rango 2020-01-01 a hoy (validar al registrar)
-- Los gráficos deben ser responsivos y funcionar en móvil
-- El dashboard debe mostrar estado vacío si no hay gastos registrados
-
-## Internacionalización
-
-- Idioma: español
-- Moneda: EUR (euros) por defecto, símbolo `€`
-- Formato de fecha visible: `dd/MM/yyyy`
-- Formato de moneda: `1.234,56 €` (punto para miles, coma para decimales)
+- Importes como número; formato `es-ES` con `fmt()` (`1.234,56 €`). Fechas `YYYY-MM-DD`.
+- IDs con `crypto.randomUUID()`.
+- Las operaciones con la base van en funciones `db*` (`dbInsertExpense`, `dbLoadBudget`…).
+- Tras cambiar datos se repinta con `renderAll(month)`.
+- Probar abriendo `index.html` en el navegador (requiere iniciar sesión). Publicar = `git push`.
