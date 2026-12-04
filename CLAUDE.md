@@ -62,8 +62,16 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   viajes, regalos, inversiones, suscripciones, otras. Para añadir una, basta con añadirla ahí.
 - Gasto puntual, **fijo** (cuota mensual sin fin) o **recurrente** (día del mes + «repetir hasta»);
   las series recurrentes se pueden cancelar desde un mes en adelante.
-- Resumen del mes, rejilla por categoría, donut, tendencia, gasto diario, movimientos (editar/borrar).
-- Selector de mes/año y de periodo; vista **Ahorro** aparte.
+- **Cabecera**: marca · pestañas **Gastos / Ahorro** (`showGastosView` / `showSavingsView`,
+  `marcarPestana`) · selector de mes `‹ Mes Año ›` (`cambiarMes`, `irAMesActual`; el punto azul
+  indica que no estás en el mes actual) · menú ☰ (`#appMenu`: presupuesto, cuotas fijas,
+  recurrentes, exportar, ajustes, modo oscuro, cerrar sesión).
+- Vista Gastos, por orden: buscador + periodo + «Añadir gasto» → resumen (donut y cifras) →
+  categorías (solo las que tienen gasto, de mayor a menor, con barra frente a su `budget`
+  orientativo; «Ver todas» muestra las vacías) → movimientos **agrupados por día** con total
+  diario → gráficas (tendencia y día a día).
+- El **buscador** busca en todos los gastos de cualquier mes (descripción, nota o categoría, sin
+  tildes) y oculta el resto de secciones (`.ocultar-al-buscar`) mientras hay texto.
 - Modo oscuro (`applyDark` / `toggleDark`), exportación a **Excel** y **PDF**.
 - En iOS se bloquea el zoom por gesto (Safari ignora el meta viewport).
 
