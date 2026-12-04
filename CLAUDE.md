@@ -50,7 +50,12 @@ informe PDF. No es un duplicado.
   `renderAll()` para repintarlas al cambiar de tema.
 - Tema inicial: preferencia guardada (`localStorage gastos_dark`) o, si no hay, la del sistema;
   se fija en un script del `<head>` antes de pintar (sin parpadeo).
-- El informe PDF (`exportPDF`) tiene sus propios estilos y no usa estos tokens.
+- El informe PDF (`exportPDF`) tiene sus propios estilos y no usa estos tokens. **Se abre dentro de la app**
+  (capa `#informe` con iframe `srcdoc`, botones Cerrar / Guardar PDF), no en ventana nueva: en el iPhone
+  con la app en pantalla de inicio la ventana nueva no dejaba volver y `window.print()` no funcionaba.
+  El PDF se genera al abrir el informe en un iframe oculto de 860px (`#informeGen`) con html2canvas +
+  jsPDF (cdnjs), cortando las páginas A4 al final de filas/tarjetas; «Guardar PDF» usa el menú de
+  compartir en móvil (`navigator.share` con el archivo) y descarga en ordenador.
 
 ## Datos (tablas de Supabase)
 

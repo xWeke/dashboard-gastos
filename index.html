@@ -173,6 +173,8 @@
     .icono-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--t1); }
     .icono-btn:hover { background: var(--hover); }
     .icono-btn svg { width: 26px; height: 26px; }
+    .informe-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--panel);
+      border-bottom: 1px solid var(--linea); padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
     .menu-app { position: absolute; right: 0; top: calc(100% + 6px); min-width: 240px; border: 0; border-radius: 18px; padding: 6px 0; }
     .menu-titulo { padding: 10px 18px 4px; font-size: 13px; font-weight: 600; color: var(--tenue); }
     .menu-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 18px; font-size: 15px; text-align: left; color: var(--t1); }
@@ -704,6 +706,20 @@
       </form>
     </div>
   </div>
+
+  <!-- INFORME PDF (capa a pantalla completa) -->
+  <div id="informe" class="hidden fixed inset-0 z-[60] flex flex-col bg-[#f0ebe3]">
+    <div class="informe-barra">
+      <button type="button" onclick="cerrarInforme()" class="icono-btn" aria-label="Cerrar informe" title="Cerrar">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="text-[16px] font-semibold text-gray-900">Informe de gastos</div>
+      <button type="button" id="informeGuardar" onclick="guardarInforme()" class="px-4 py-2 rounded-full bg-gray-900 text-white text-sm font-semibold disabled:opacity-60">Guardar PDF</button>
+    </div>
+    <iframe id="informeVista" class="flex-1 w-full border-0" title="Informe de gastos"></iframe>
+  </div>
+  <!-- Iframe oculto donde se genera el PDF con ancho de escritorio -->
+  <iframe id="informeGen" aria-hidden="true" tabindex="-1" title="" style="position:fixed;left:-10000px;top:0;width:860px;height:1200px;border:0;visibility:hidden"></iframe>
 
   <!-- MODAL EXPORTAR -->
   <div id="exportModal" class="fixed inset-0 modal-bg z-50 hidden flex items-end sm:items-center justify-center">
@@ -2293,6 +2309,8 @@
 <meta charset="UTF-8"/>
 <title>Informe de gastos ${fromFmt} – ${toFmt}</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: ${FUENTE_INFORME}; background: #f2f3f5; color: #111111; padding: 32px; -webkit-font-smoothing: antialiased; }
@@ -2303,8 +2321,9 @@
   .total { text-align: right; }
   .total .label { font-size: 14px; color: #6b6b70; }
   .total .value { font-size: 32px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .print-btn { display: block; margin: 0 0 16px auto; background: #111111; color: #fff; border: none; padding: 11px 20px; border-radius: 999px; font: 600 14px ${FUENTE_INFORME}; cursor: pointer; z-index: 999; }
-  @media print { .print-btn { display: none; } body { background: #fff; padding: 0; } section { border: 1px solid #ececee; break-inside: avoid; } }
+  @media (max-width: 600px) { body { padding: 16px; } .header { flex-direction: column; align-items: flex-start; } .total { text-align: left; }
+    section { padding: 18px 14px; } table { font-size: 13px; } .bar-wrap { width: 70px; } }
+  .tabla-scroll { overflow-x: auto; }
   section { background: #fff; border-radius: 20px; padding: 24px; margin-bottom: 20px; }
   section h2 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 16px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -2318,9 +2337,8 @@
   .ico { width: 30px; height: 30px; border-radius: 50%; background: #141414; color: #19c58c; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .ico svg { width: 15px; height: 15px; }
-  .bar-wrap { display: inline-block; width: 140px; height: 6px; background: #f2f3f5; border-radius: 99px; vertical-align: middle; margin-right: 10px; overflow: hidden;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .bar-fill { height: 100%; border-radius: 99px; background: #111111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .bar-wrap { display: inline-block; position: relative; width: 140px; height: 6px; background: #ececee; border-radius: 99px; vertical-align: middle; margin-right: 10px; }
+  .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; min-width: 6px; border-radius: 99px; background: #111111; }
   .pct { font-size: 13px; color: #6b6b70; }
   .chart-wrap { position: relative; height: ${Math.max(200, activeCats.length * 38 + 40)}px; }
   tfoot td { font-weight: 700; border-top: 1px solid #d9dadd; border-bottom: none; padding-top: 12px; }
@@ -2328,7 +2346,6 @@
 </head>
 <body>
 <div class="wrap">
-<button class="print-btn" onclick="window.print()">Guardar como PDF</button>
 
 <div class="header">
   <div>
@@ -2343,11 +2360,11 @@
 
 <section>
   <h2>Por categoría</h2>
-  <table>
+  <div class="tabla-scroll"><table>
     <thead><tr><th>Categoría</th><th style="text-align:right">Total</th><th>Distribución</th></tr></thead>
     <tbody>${summaryRows}</tbody>
     <tfoot><tr><td>Total</td><td class="amount">${fmt(grandTotal)} €</td><td></td></tr></tfoot>
-  </table>
+  </table></div>
 </section>
 
 <section>
@@ -2357,11 +2374,11 @@
 
 <section>
   <h2>Detalle de gastos</h2>
-  <table>
+  <div class="tabla-scroll"><table>
     <thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th style="text-align:right">Importe</th><th>Nota</th></tr></thead>
     <tbody>${tableRows}</tbody>
     <tfoot><tr><td colspan="3">Total</td><td class="amount">${fmt(grandTotal)} €</td><td></td></tr></tfoot>
-  </table>
+  </table></div>
 </section>
 
 </div>
@@ -2370,18 +2387,99 @@ const fmt = ${fmt.toString()};
 Chart.defaults.font.family = ${JSON.stringify(FUENTE_INFORME)};
 const opc = (${opcionesGraficaInforme.toString()})();
 opc.maintainAspectRatio = false;
+opc.animation = false;
 new Chart(document.getElementById('chart'), {
   type: 'bar',
   data: { labels: ${chartLabels}, datasets: [{ data: ${chartData}, backgroundColor: '#111111', borderRadius: 6, barThickness: 18 }] },
   options: opc
 });
+// Genera el PDF (A4, varias páginas) a partir del propio informe. Lo llama la app.
+window.generarPDF = async function () {
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const el = document.body;   // con su padding: deja margen alrededor
+  const ESCALA = 2;
+  const lienzo = await html2canvas(el, { scale: ESCALA, backgroundColor: '#f2f3f5', windowWidth: document.documentElement.scrollWidth });
+  const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
+  const anchoPag = pdf.internal.pageSize.getWidth(), altoPag = pdf.internal.pageSize.getHeight(), margen = 12;
+  const anchoUtil = anchoPag - margen * 2, escala = anchoUtil / lienzo.width;
+  const altoTrozo = Math.floor((altoPag - margen * 2) / escala);
+  // Puntos de corte «limpios»: final de cada fila, título o tarjeta (para no partir filas entre páginas)
+  const base = el.getBoundingClientRect().top;
+  const cortes = [...document.querySelectorAll('tr, section, h2, .header')]
+    .map(n => Math.round((n.getBoundingClientRect().bottom - base) * ESCALA)).sort((a, b) => a - b);
+  for (let y = 0, pag = 0; y < lienzo.height; pag++) {
+    let fin = Math.min(y + altoTrozo, lienzo.height);
+    if (fin < lienzo.height) {
+      const limpio = cortes.filter(c => c > y + altoTrozo * 0.5 && c <= fin).pop();
+      if (limpio) fin = limpio + 4;
+    }
+    const h = fin - y;
+    const c = document.createElement('canvas'); c.width = lienzo.width; c.height = h;
+    c.getContext('2d').drawImage(lienzo, 0, y, lienzo.width, h, 0, 0, lienzo.width, h);
+    if (pag) pdf.addPage();
+    pdf.setFillColor(242, 243, 245); pdf.rect(0, 0, anchoPag, altoPag, 'F');
+    pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', margen, margen, anchoUtil, h * escala);
+    y = fin;
+  }
+  return pdf.output('blob');
+};
 <\/script>
 </body></html>`;
 
-      const win = window.open('', '_blank');
-      win.document.write(html);
-      win.document.close();
       closeExportModal();
+      abrirInforme(html, `informe-gastos_${from}_${to}.pdf`);
+    }
+
+    // ── INFORME DENTRO DE LA APP ─────────────────────────────────────
+    // Se muestra en una capa con «Cerrar» y «Guardar PDF» (antes abría una ventana nueva que,
+    // en el iPhone con la app en pantalla de inicio, no dejaba volver ni imprimir).
+    // El PDF se genera en un iframe oculto de ancho fijo (diseño de escritorio) al abrir el informe,
+    // para que al pulsar «Guardar» el menú de compartir del iPhone salga al momento.
+    let informePdf = null, informeNombre = '';
+    function abrirInforme(html, nombre) {
+      informePdf = null; informeNombre = nombre;
+      const btn = document.getElementById('informeGuardar');
+      btn.disabled = true; btn.textContent = 'Preparando…';
+      document.getElementById('informeVista').srcdoc = html;
+      document.getElementById('informe').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      const gen = document.getElementById('informeGen');
+      gen.onload = async () => {
+        if (!gen.srcdoc) return;
+        try {
+          informePdf = await gen.contentWindow.generarPDF();
+          btn.disabled = false; btn.textContent = 'Guardar PDF';
+        } catch (err) {
+          console.error(err);
+          btn.textContent = 'Error';
+          showToast('No se pudo generar el PDF', true);
+        }
+      };
+      gen.srcdoc = html;
+    }
+    function cerrarInforme() {
+      document.getElementById('informe').classList.add('hidden');
+      document.getElementById('informeVista').removeAttribute('srcdoc');
+      document.getElementById('informeGen').removeAttribute('srcdoc');
+      document.body.style.overflow = '';
+      informePdf = null;
+    }
+    async function guardarInforme() {
+      if (!informePdf) return;
+      const descargar = () => {
+        const url = URL.createObjectURL(informePdf);
+        const a = Object.assign(document.createElement('a'), { href: url, download: informeNombre });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      };
+      // En móvil: menú de compartir (Guardar en Archivos, enviar…). En ordenador: descarga.
+      const archivo = new File([informePdf], informeNombre, { type: 'application/pdf' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        try { await navigator.share({ files: [archivo], title: 'Informe de gastos' }); }
+        catch (err) { if (err.name !== 'AbortError') descargar(); }
+      } else {
+        descargar();
+      }
     }
 
     // ── VISTA AHORRO ─────────────────────────────────────────────────
