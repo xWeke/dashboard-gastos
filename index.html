@@ -153,13 +153,23 @@
     .tab:hover { color: var(--t1); }
     .tab.activa { background: var(--tinta); color: var(--tinta-texto); }
     .mes-nav { display: flex; align-items: center; height: 40px; }
-    .mes-nav button { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--t1); }
+    .mes-nav > button { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--t1); }
     .mes-nav > button:not(.mes-label) { width: 32px; border-radius: 50%; }
     .mes-nav > button:not(.mes-label):hover { background: var(--hover); }
     .mes-label { padding: 0 2px; font-size: 15px; font-weight: 600; min-width: 74px; white-space: nowrap; }
     .mes-label:not(.es-actual)::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; vertical-align: middle;
       border-radius: 50%; background: var(--enlace); }  /* punto = no estás en el mes actual */
     @media (min-width: 640px) { .mes-label { min-width: 132px; } }
+    .sel-mes { position: absolute; right: -44px; top: calc(100% + 8px); z-index: 30; width: 296px; padding: 14px; border-radius: 18px; }
+    @media (min-width: 640px) { .sel-mes { right: 50%; transform: translateX(50%); } }
+    .sel-flecha { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--t1); }
+    .sel-flecha:hover { background: var(--hover); }
+    .sel-flecha svg { width: 18px; height: 18px; }
+    .sel-celda { position: relative; height: 46px; border-radius: 12px; font-size: 15px; font-weight: 500; color: var(--t1); transition: background .15s; }
+    .sel-celda:hover { background: var(--hover); }
+    .sel-celda.hoy { box-shadow: inset 0 0 0 1.5px var(--linea-fuerte); }
+    .sel-celda.activo { background: var(--tinta); color: var(--tinta-texto); font-weight: 700; box-shadow: none; }
+    .sel-punto { position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--acento); }
     .icono-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--t1); }
     .icono-btn:hover { background: var(--hover); }
     .icono-btn svg { width: 26px; height: 26px; }
@@ -385,14 +395,29 @@
       </nav>
 
       <div class="zona-acciones flex items-center gap-2">
-        <div id="mesNav" class="mes-nav">
+        <div id="mesNav" class="mes-nav relative">
           <button onclick="cambiarMes(-1)" title="Mes anterior" aria-label="Mes anterior">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
           </button>
-          <button id="mesLabel" class="mes-label" onclick="irAMesActual()" title="Ir al mes actual"></button>
+          <button id="mesLabel" class="mes-label" onclick="toggleSelMes()" title="Elegir mes" aria-haspopup="dialog"></button>
           <button onclick="cambiarMes(1)" title="Mes siguiente" aria-label="Mes siguiente">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
           </button>
+
+          <!-- Selector de mes y año -->
+          <div id="selMes" class="hidden sel-mes bg-white shadow-lg" role="dialog" aria-label="Elegir mes">
+            <div class="flex items-center justify-between mb-3">
+              <button type="button" onclick="selAnio(-1)" class="sel-flecha" aria-label="Año anterior">
+                <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <div id="selMesAnio" class="num text-[17px] font-bold text-gray-900"></div>
+              <button type="button" onclick="selAnio(1)" class="sel-flecha" aria-label="Año siguiente">
+                <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+            <div id="selMesRejilla" class="grid grid-cols-3 gap-1.5"></div>
+            <button type="button" onclick="cerrarSelMes(); irAMesActual()" class="enlace-sec block mx-auto mt-4 mb-1">Ir al mes actual</button>
+          </div>
         </div>
 
         <div class="relative">
@@ -1876,8 +1901,40 @@
       el.innerHTML = `<span class="sm:hidden">${MONTH_NAMES[m-1].slice(0,3)} ${y}</span><span class="hidden sm:inline">${MONTH_NAMES[m-1]} ${y}</span>`;
       const actual = currentMonth === mesActual();
       el.classList.toggle('es-actual', actual);
-      el.title = actual ? 'Mes actual' : 'Volver al mes actual';
+      el.title = 'Elegir mes';
     }
+
+    // Selector: año con flechas y rejilla de 12 meses. Punto bajo los meses con gastos.
+    let selAnioVista = _now.getFullYear();
+    function toggleSelMes() {
+      const el = document.getElementById('selMes');
+      if (!el.classList.contains('hidden')) return cerrarSelMes();
+      selAnioVista = Number(currentMonth.slice(0, 4));
+      pintarSelMes();
+      el.classList.remove('hidden');
+    }
+    function cerrarSelMes() { document.getElementById('selMes').classList.add('hidden'); }
+    function selAnio(delta) { selAnioVista += delta; pintarSelMes(); }
+    function pintarSelMes() {
+      document.getElementById('selMesAnio').textContent = selAnioVista;
+      const conGasto = new Set(expenses.filter(e => e.amount > 0).map(e => e.date.slice(0, 7)));
+      document.getElementById('selMesRejilla').innerHTML = MONTH_NAMES.map((nombre, i) => {
+        const m = `${selAnioVista}-${String(i + 1).padStart(2, '0')}`;
+        const clases = ['sel-celda', m === currentMonth ? 'activo' : '', m === mesActual() ? 'hoy' : ''].join(' ');
+        return `<button type="button" class="${clases}" onclick="elegirMes('${m}')" aria-label="${nombre} ${selAnioVista}">
+          ${nombre.slice(0, 3)}${conGasto.has(m) ? '<span class="sel-punto"></span>' : ''}</button>`;
+      }).join('');
+    }
+    function elegirMes(m) {
+      cerrarSelMes();
+      if (m === currentMonth) return;
+      currentMonth = m;
+      onMonthChange();
+    }
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#selMes') && !e.target.closest('#mesLabel')) cerrarSelMes();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarSelMes(); });
     function cambiarMes(delta) {
       const [y, m] = currentMonth.split('-').map(Number);
       const d = new Date(y, m - 1 + delta, 1);

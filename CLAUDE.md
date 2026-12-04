@@ -80,7 +80,7 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
 - Gasto puntual, **fijo** (cuota mensual sin fin) o **recurrente** (día del mes + «repetir hasta»);
   las series recurrentes se pueden cancelar desde un mes en adelante.
 - **Cabecera**: marca · pestañas **Gastos / Ahorro** (`showGastosView` / `showSavingsView`,
-  `marcarPestana`) · selector de mes `‹ Mes Año ›` (`cambiarMes`, `irAMesActual`; el punto azul
+  `marcarPestana`) · selector de mes `‹ Mes Año ›` (`cambiarMes`; pulsar el mes abre `#selMes`: año con flechas, rejilla de 12 meses con punto verde en los que tienen gastos e «Ir al mes actual»; el punto azul
   indica que no estás en el mes actual) · menú del icono de usuario (`#appMenu`: presupuesto, cuotas fijas,
   recurrentes, exportar, ajustes, modo oscuro, cerrar sesión).
 - Vista Gastos dividida en 4 secciones con **menú inferior** fijo (`#navInferior`, `irSeccion()`;
