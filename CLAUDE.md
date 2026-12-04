@@ -66,13 +66,18 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   `marcarPestana`) · selector de mes `‹ Mes Año ›` (`cambiarMes`, `irAMesActual`; el punto azul
   indica que no estás en el mes actual) · menú ☰ (`#appMenu`: presupuesto, cuotas fijas,
   recurrentes, exportar, ajustes, modo oscuro, cerrar sesión).
-- Vista Gastos, por orden: buscador + periodo + «Añadir gasto» → resumen (donut y cifras) →
-  categorías (solo las que tienen gasto, de mayor a menor; la barra es el % que se lleva del
-  **presupuesto total del mes**, o del gasto total si no hay presupuesto; el `budget` de
-  `CATEGORIES` no se usa ahí; «Ver todas» muestra las vacías) → movimientos **agrupados por día** con total
-  diario → gráficas (tendencia y día a día).
-- El **buscador** busca en todos los gastos de cualquier mes (descripción, nota o categoría, sin
-  tildes) y oculta el resto de secciones (`.ocultar-al-buscar`) mientras hay texto.
+- Vista Gastos dividida en 4 secciones con **menú inferior** fijo (`#navInferior`, `irSeccion()`;
+  solo se ve en Gastos) y un botón central **＋** para añadir gasto:
+  - `#sec-resumen`: donut y cifras del mes, «Dónde se va» (top 4 categorías) y «Últimos gastos» (5)
+    → `renderResumen()`.
+  - `#sec-categorias`: rejilla solo con las categorías con gasto, de mayor a menor; la barra es el
+    % que se lleva del **presupuesto total del mes** (o del gasto total si no hay presupuesto); el
+    `budget` de `CATEGORIES` no se usa ahí; «Ver todas» muestra las vacías.
+  - `#sec-movimientos`: buscador + periodo y lista **agrupada por día** con total diario
+    (`filaMovimiento()` pinta cada fila, también en el resumen). El buscador busca en todos los
+    gastos de cualquier mes (descripción, nota o categoría, sin tildes).
+  - `#sec-graficas`: tendencia y día a día. Las gráficas se repintan al mostrar su sección
+    (en una sección oculta no tienen tamaño).
 - Modo oscuro (`applyDark` / `toggleDark`), exportación a **Excel** y **PDF**.
 - En iOS se bloquea el zoom por gesto (Safari ignora el meta viewport).
 
