@@ -201,13 +201,43 @@
       padding: 6px 8px max(14px, calc(4px + env(safe-area-inset-bottom))); }  /* sube sobre la barra de inicio del iPhone */
     /* Con viewport-fit=cover, que la cabecera y el login no queden bajo la isla/notch */
     header { padding-top: env(safe-area-inset-top); }
-    #loginScreen { padding-top: max(1.5rem, env(safe-area-inset-top)); }
     .nav-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
     .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; color: var(--t2); }
     .nav-btn svg { width: 26px; height: 26px; color: var(--t1); }
     .nav-btn.activo { color: var(--t1); font-weight: 700; }
     .nav-btn.activo svg { color: var(--acento); }
     .nav-btn.activo svg [data-relleno] { fill: currentColor; }
+
+    /* ── Pantalla de acceso ──────────────────────────────────── */
+    #loginScreen { background: var(--panel); }
+    .login-banda { position: relative; height: max(300px, 40vh); padding-top: env(safe-area-inset-top);
+      background: linear-gradient(135deg, #2bd69c 0%, #19c58c 55%, #13b07c 100%); }
+    html.dark .login-banda { background: linear-gradient(135deg, #0f7d59 0%, #0b6648 100%); }
+    .login-kebab { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px;
+      display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #111; }
+    .login-kebab:hover { background: rgba(0, 0, 0, .06); }
+    .login-kebab svg { width: 24px; height: 24px; }
+    html.dark .login-kebab { color: #fff; }
+    .login-marca { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding-bottom: 64px; }
+    .login-nombre { font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: #111; }
+    html.dark .login-nombre { color: #fff; }
+    .login-cuerpo { max-width: 420px; margin: -80px auto 0; padding: 0 16px; position: relative; }
+    .login-tarjeta { background: var(--panel); border-radius: 20px; padding: 28px 24px;
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .25), 0 2px 6px rgba(0, 0, 0, .04); }
+    html.dark .login-tarjeta { background: #1c1c1e; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .8); }
+    html.dark #loginScreen { background: #000; }
+
+    /* Hoja inferior (opciones de acceso) */
+    .hoja-fondo { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .4); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+    .hoja-fondo.abierta { opacity: 1; visibility: visible; }
+    .hoja { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; background: var(--panel);
+      border-radius: 24px 24px 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+      transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+    .hoja-fondo.abierta .hoja { transform: none; }
+    .hoja-asa { width: 40px; height: 5px; border-radius: 99px; background: var(--linea-fuerte); margin: 0 auto 14px; }
+    .hoja-item { width: 100%; display: flex; align-items: center; gap: 16px; padding: 8px 0; font-size: 18px; font-weight: 600; color: var(--t1); text-align: left; }
+    .hoja-ico { width: 56px; height: 56px; border-radius: 50%; background: var(--panel-2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .hoja-ico svg { width: 24px; height: 24px; }
 
     /* ── LOADING ───────────────────────────────────────────── */
     #loadingOverlay { position: fixed; inset: 0; z-index: 9998; background: color-mix(in srgb, var(--bg) 85%, transparent);
@@ -233,69 +263,102 @@
   <!-- CANVAS OCULTO PARA EXPORTAR GRÁFICA -->
   <canvas id="exportCanvas" width="600" height="300" style="display:none"></canvas>
 
-  <!-- PANTALLA DE LOGIN -->
-  <div id="loginScreen" class="fixed inset-0 z-[9999] flex items-center justify-center bg-[#f0ebe3] overflow-y-auto py-6">
-    <div class="w-full max-w-sm px-6">
-      <div class="flex items-center gap-3 mb-8">
-        <img src="icono.svg" alt="" class="w-11 h-11 flex-shrink-0" />
-        <div>
-          <div class="text-base font-semibold text-gray-800">Cuaderno de gastos</div>
-          <div id="loginSubtitle" class="text-xs text-gray-400">Accede a tu cuenta</div>
-        </div>
+  <!-- PANTALLA DE ACCESO: franja verde con logo, tarjeta encima y hoja de opciones -->
+  <div id="loginScreen" class="fixed inset-0 z-[9999] overflow-y-auto">
+    <div class="login-banda">
+      <button type="button" class="login-kebab" onclick="abrirOpcionesLogin()" aria-label="Opciones de acceso" title="Opciones de acceso">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      </button>
+      <div class="login-marca">
+        <img src="icono.svg" alt="" class="w-16 h-16" />
+        <div class="login-nombre">Cuaderno de gastos</div>
       </div>
+    </div>
 
-      <!-- FORMULARIO LOGIN -->
-      <form id="loginForm" onsubmit="event.preventDefault(); handleLogin()" class="card p-6 shadow-sm space-y-4">
-        <div id="loginError" class="hidden text-xs text-red-500 bg-red-50 px-3 py-2 rounded-lg"></div>
-        <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Email</label>
-          <input id="auth-email" type="email" autocomplete="email" placeholder="tu@email.com" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+    <div class="login-cuerpo">
+      <!-- ACCESO -->
+      <form id="loginForm" onsubmit="event.preventDefault(); handleLogin()" class="login-tarjeta space-y-4">
+        <div class="text-center pb-2">
+          <div id="loginTitulo" class="text-[26px] font-bold tracking-tight text-gray-900">Te damos la bienvenida</div>
+          <div id="loginSubtitle" class="text-[15px] text-gray-500 mt-1">Accede a tu cuenta</div>
+        </div>
+        <div id="loginError" class="hidden text-sm text-red-500 bg-red-50 px-3 py-2 rounded-lg"></div>
+        <div id="campoEmail">
+          <label for="auth-email" class="text-[13px] font-medium text-gray-500 block mb-1.5">Email</label>
+          <input id="auth-email" type="email" autocomplete="username" placeholder="tu@email.com" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
         </div>
         <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Contraseña</label>
-          <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+          <label for="auth-password" class="text-[13px] font-medium text-gray-500 block mb-1.5">Contraseña</label>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Tu contraseña" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
         </div>
-        <button id="loginBtn" type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
+        <button id="loginBtn" type="submit" class="w-full py-3.5 rounded-xl bg-gray-900 text-white text-[16px] font-medium hover:bg-gray-800 transition">
           Entrar
         </button>
-        <button type="button" onclick="showRegisterForm()" class="w-full py-2 text-sm text-gray-400 hover:text-gray-600 transition">
-          ¿No tienes cuenta? Regístrate
-        </button>
+        <button type="button" id="noSoyBtn" onclick="cambiarUsuario()" class="hidden w-full text-[14px] text-gray-500 hover:text-gray-600"></button>
       </form>
 
-      <!-- FORMULARIO REGISTRO -->
-      <form id="registerForm" onsubmit="event.preventDefault(); handleRegister()" class="hidden card p-6 shadow-sm space-y-4">
-        <div id="registerError" class="hidden text-xs text-red-500 bg-red-50 px-3 py-2 rounded-lg"></div>
+      <!-- REGISTRO -->
+      <form id="registerForm" onsubmit="event.preventDefault(); handleRegister()" class="hidden login-tarjeta space-y-4">
+        <div class="text-center pb-2">
+          <div class="text-[26px] font-bold tracking-tight text-gray-900">Crea tu cuenta</div>
+          <div class="text-[15px] text-gray-500 mt-1">Solo te llevará un minuto</div>
+        </div>
+        <div id="registerError" class="hidden text-sm text-red-500 bg-red-50 px-3 py-2 rounded-lg"></div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">Nombre</label>
-            <input id="reg-nombre" type="text" placeholder="Juan" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+            <label for="reg-nombre" class="text-[13px] font-medium text-gray-500 block mb-1.5">Nombre</label>
+            <input id="reg-nombre" type="text" autocomplete="given-name" placeholder="Juan" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
           </div>
           <div>
-            <label class="text-xs font-medium text-gray-500 block mb-1">Apellidos</label>
-            <input id="reg-apellidos" type="text" placeholder="García López" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+            <label for="reg-apellidos" class="text-[13px] font-medium text-gray-500 block mb-1.5">Apellidos</label>
+            <input id="reg-apellidos" type="text" autocomplete="family-name" placeholder="García López" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
           </div>
         </div>
         <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Teléfono</label>
-          <input id="reg-telefono" type="tel" placeholder="600 000 000" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+          <label for="reg-telefono" class="text-[13px] font-medium text-gray-500 block mb-1.5">Teléfono</label>
+          <input id="reg-telefono" type="tel" autocomplete="tel" placeholder="600 000 000" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
         </div>
         <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Email</label>
-          <input id="reg-email" type="email" placeholder="tu@email.com" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+          <label for="reg-email" class="text-[13px] font-medium text-gray-500 block mb-1.5">Email</label>
+          <input id="reg-email" type="email" autocomplete="email" placeholder="tu@email.com" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
         </div>
         <div>
-          <label class="text-xs font-medium text-gray-500 block mb-1">Contraseña</label>
-          <input id="reg-password" type="password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+          <label for="reg-password" class="text-[13px] font-medium text-gray-500 block mb-1.5">Contraseña</label>
+          <input id="reg-password" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
         </div>
-        <button id="registerBtn" type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
+        <button id="registerBtn" type="submit" class="w-full py-3.5 rounded-xl bg-gray-900 text-white text-[16px] font-medium hover:bg-gray-800 transition">
           Crear cuenta
-        </button>
-        <button type="button" onclick="showLoginForm()" class="w-full py-2 text-sm text-gray-400 hover:text-gray-600 transition">
-          ¿Ya tienes cuenta? Inicia sesión
         </button>
       </form>
 
+      <div class="text-center mt-8 mb-10">
+        <button type="button" id="loginEnlace" class="enlace-sec text-[17px]">Crear una cuenta</button>
+      </div>
+    </div>
+
+    <!-- HOJA «OPCIONES DE ACCESO» -->
+    <div id="opcionesLogin" class="hoja-fondo" onclick="if (event.target === this) cerrarOpcionesLogin()">
+      <div class="hoja" role="dialog" aria-label="Opciones de acceso">
+        <div class="hoja-asa"></div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-[24px] font-bold tracking-tight text-gray-900">Opciones de acceso</h3>
+          <button type="button" onclick="cerrarOpcionesLogin()" aria-label="Cerrar" class="icono-btn">
+            <svg fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <button type="button" id="opCambiarUsuario" class="hoja-item" onclick="cambiarUsuario()">
+          <span class="hoja-ico"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.3-3.6 4.1-5.5 7.5-5.5s6.2 1.9 7.5 5.5"/></svg></span>
+          Cambiar usuario
+        </button>
+        <button type="button" class="hoja-item" onclick="cerrarOpcionesLogin(); showRegisterForm()">
+          <span class="hoja-ico"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20c1.2-3.6 3.8-5.5 7-5.5 1.4 0 2.7.4 3.8 1.1M18 14v6M15 17h6"/></svg></span>
+          Crear cuenta
+        </button>
+        <button type="button" class="hoja-item" onclick="toggleDark(); cerrarOpcionesLogin()">
+          <span class="hoja-ico"><svg fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></span>
+          <span id="darkLabelLogin">Modo oscuro</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -870,20 +933,62 @@
     let currentUser = null;
 
     function showLoginScreen(show) {
-      document.getElementById('loginScreen').style.display = show ? 'flex' : 'none';
+      document.getElementById('loginScreen').style.display = show ? '' : 'none';
     }
+
+    // Usuario recordado en este dispositivo (nombre, email y último acceso) para saludar
+    // y pedir solo la contraseña. Se guarda al entrar y se borra con «Cambiar usuario».
+    const CLAVE_USUARIO = 'gastos_usuario';
+    function usuarioRecordado() {
+      try { const u = JSON.parse(localStorage.getItem(CLAVE_USUARIO)); return u && u.email ? u : null; } catch (_) { return null; }
+    }
+    function recordarUsuario(nombre, email) {
+      try { localStorage.setItem(CLAVE_USUARIO, JSON.stringify({ nombre, email, ultimo: new Date().toISOString() })); } catch (_) {}
+    }
+    function textoUltimoAcceso(iso) {
+      const f = new Date(iso); if (isNaN(f)) return '';
+      const hora = `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}h`;
+      const hoy = new Date(), ayer = new Date(); ayer.setDate(hoy.getDate() - 1);
+      if (f.toDateString() === hoy.toDateString())  return `hoy a las ${hora}`;
+      if (f.toDateString() === ayer.toDateString()) return `ayer a las ${hora}`;
+      return `el ${f.getDate()} de ${MONTH_NAMES[f.getMonth()].toLowerCase()} a las ${hora}`;
+    }
+
     function showLoginForm() {
+      const u = usuarioRecordado();
       document.getElementById('loginForm').classList.remove('hidden');
       document.getElementById('registerForm').classList.add('hidden');
-      document.getElementById('loginSubtitle').textContent = 'Accede a tu cuenta';
       document.getElementById('loginError').classList.add('hidden');
+      document.getElementById('loginTitulo').textContent = u ? `Hola, ${u.nombre}` : 'Te damos la bienvenida';
+      document.getElementById('loginSubtitle').textContent = u && u.ultimo ? `Último acceso: ${textoUltimoAcceso(u.ultimo)}` : 'Accede a tu cuenta';
+      // Con usuario recordado el email se oculta (sigue en el formulario para el autorrelleno del llavero)
+      document.getElementById('campoEmail').classList.toggle('sr-only', !!u);
+      if (u) document.getElementById('auth-email').value = u.email;
+      const noSoy = document.getElementById('noSoyBtn');
+      noSoy.classList.toggle('hidden', !u);
+      if (u) noSoy.textContent = `¿No eres ${u.nombre}? Cambiar usuario`;
+      document.getElementById('opCambiarUsuario').classList.toggle('hidden', !u);
+      const enlace = document.getElementById('loginEnlace');
+      enlace.textContent = 'Crear una cuenta';
+      enlace.onclick = showRegisterForm;
     }
     function showRegisterForm() {
       document.getElementById('loginForm').classList.add('hidden');
       document.getElementById('registerForm').classList.remove('hidden');
-      document.getElementById('loginSubtitle').textContent = 'Crea tu cuenta';
       document.getElementById('registerError').classList.add('hidden');
+      const enlace = document.getElementById('loginEnlace');
+      enlace.textContent = 'Ya tengo cuenta';
+      enlace.onclick = showLoginForm;
     }
+    function cambiarUsuario() {
+      try { localStorage.removeItem(CLAVE_USUARIO); } catch (_) {}
+      document.getElementById('auth-email').value = '';
+      document.getElementById('auth-password').value = '';
+      cerrarOpcionesLogin();
+      showLoginForm();
+    }
+    function abrirOpcionesLogin()  { document.getElementById('opcionesLogin').classList.add('abierta'); }
+    function cerrarOpcionesLogin() { document.getElementById('opcionesLogin').classList.remove('abierta'); }
 
     function setLoginLoading(on) {
       const btn = document.getElementById('loginBtn');
@@ -974,6 +1079,7 @@
         // Cargar nombre del perfil
         const { data: profile } = await db.from('profiles').select('nombre').eq('id', currentUser.id).maybeSingle();
         const nombre = profile?.nombre || currentUser.email.split('@')[0];
+        recordarUsuario(nombre, currentUser.email);
         document.getElementById('headerGreeting').innerHTML =
           `Hola ${nombre} · <span id="headerDate"></span>`;
         document.getElementById('headerDate').textContent =
@@ -1799,6 +1905,7 @@
       document.getElementById('iconMoon').classList.toggle('hidden', isDark);
       document.getElementById('iconSun').classList.toggle('hidden', !isDark);
       document.getElementById('darkLabel').textContent = isDark ? 'Modo claro' : 'Modo oscuro';
+      document.getElementById('darkLabelLogin').textContent = isDark ? 'Modo claro' : 'Modo oscuro';
       if (trendChartInst) renderAll(currentMonth); // las gráficas leen los colores del tema al pintarse
     }
     function toggleDark() {

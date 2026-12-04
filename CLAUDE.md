@@ -67,6 +67,11 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
 
 ## Funcionalidades
 
+- **Pantalla de acceso** estilo app de banca: franja verde con el logo, tarjeta encima y hoja
+  inferior «Opciones de acceso» (⋮: cambiar usuario, crear cuenta, modo oscuro). El dispositivo
+  recuerda nombre, email y último acceso en `localStorage gastos_usuario` (`recordarUsuario` al
+  entrar): saluda «Hola, X», oculta el email (`sr-only`, sigue ahí para el autorrelleno del
+  llavero) y pide solo la contraseña. «Cambiar usuario» lo borra. Sin Face ID (decisión del usuario).
 - Login / registro / cierre de sesión con Supabase Auth; **cierre automático tras 30 min de
   inactividad** (`INACTIVITY_LIMIT_MS`).
 - Categorías en el objeto `CATEGORIES` (etiqueta, color, icono y presupuesto orientativo):
