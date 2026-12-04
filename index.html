@@ -1101,15 +1101,16 @@
         grid.innerHTML = `<div class="col-span-full card p-6 text-center text-sm text-gray-400">Aún no hay gastos este mes</div>`;
         return;
       }
+      // Barra = parte del presupuesto total del mes que se lleva la categoría.
+      // Sin presupuesto, parte del gasto total del mes.
+      const base = BUDGET_TOTAL > 0 ? BUDGET_TOTAL : conGasto.reduce((s, c) => s + c.spent, 0);
+      const texto = BUDGET_TOTAL > 0 ? 'del presupuesto' : 'del gasto';
       grid.innerHTML = lista.map(({ cat, spent }) => {
-        const ppto = cat.budget || 0;
-        const pct  = ppto ? Math.round(spent / ppto * 100) : 0;
-        const pasa = pct > 100;
-        const barra = ppto ? `
-            <div class="progress-bar mt-3"><div class="progress-fill" style="width:${Math.min(100, pct)}%;background:${pasa ? '#ef4444' : 'var(--c)'}"></div></div>
-            <div class="flex justify-between mt-1.5 text-[11px] ${pasa ? 'text-red-400' : 'text-gray-400'}">
-              <span class="num">${pct}%</span><span class="num">de ${ppto.toLocaleString('es-ES')} €</span>
-            </div>` : '';
+        const exacto = base ? spent / base * 100 : 0;
+        const pct = exacto > 0 && exacto < 1 ? '<1' : Math.round(exacto);
+        const barra = base ? `
+            <div class="progress-bar mt-3"><div class="progress-fill" style="width:${Math.min(100, exacto)}%;background:var(--c)"></div></div>
+            <div class="mt-1.5 text-[11px] text-gray-400"><span class="num">${pct}%</span> ${texto}</div>` : '';
         return `
           <div class="card cat-card p-4 shadow-sm ${spent > 0 ? '' : 'cat-vacia'}" style="--c:${cat.color}">
             <div class="flex items-center gap-2 mb-3 min-w-0">

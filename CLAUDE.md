@@ -67,8 +67,9 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   indica que no estás en el mes actual) · menú ☰ (`#appMenu`: presupuesto, cuotas fijas,
   recurrentes, exportar, ajustes, modo oscuro, cerrar sesión).
 - Vista Gastos, por orden: buscador + periodo + «Añadir gasto» → resumen (donut y cifras) →
-  categorías (solo las que tienen gasto, de mayor a menor, con barra frente a su `budget`
-  orientativo; «Ver todas» muestra las vacías) → movimientos **agrupados por día** con total
+  categorías (solo las que tienen gasto, de mayor a menor; la barra es el % que se lleva del
+  **presupuesto total del mes**, o del gasto total si no hay presupuesto; el `budget` de
+  `CATEGORIES` no se usa ahí; «Ver todas» muestra las vacías) → movimientos **agrupados por día** con total
   diario → gráficas (tendencia y día a día).
 - El **buscador** busca en todos los gastos de cualquier mes (descripción, nota o categoría, sin
   tildes) y oculta el resto de secciones (`.ocultar-al-buscar`) mientras hay texto.
