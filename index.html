@@ -8,20 +8,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"IBM Plex Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-            mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
-          }
-        }
-      }
-    };
+    tailwind.config = { darkMode: 'class' };
     // Tema antes de pintar: preferencia guardada o, si no hay, la del sistema
     (function () {
       try {
@@ -32,86 +20,81 @@
     })();
   </script>
   <style>
-    /* ══ ESTILO ENTERPRISE (claro + oscuro) ══════════════════════════
-       Todo el color sale de estos tokens. Las clases de Tailwind de gris/blanco
-       del HTML se reasignan abajo a los tokens (prefijo «html» = más específico
-       que Tailwind, sin !important). El estilo anterior está en la rama git
-       «estilo-clasico». */
+    /* ══ ESTILO «BANCA» (claro + oscuro) ═════════════════════════════
+       Gris claro de fondo, tarjetas blancas muy redondeadas, texto negro, cifras grandes,
+       iconos de línea en círculos negros con acento verde y enlaces azules subrayados.
+       Todo el color sale de estos tokens; las clases de Tailwind de gris/blanco del HTML
+       se reasignan abajo (prefijo «html» = más específico que Tailwind). */
     :root {
-      --bg: #f6f7f9;
-      --panel: #ffffff;           /* tarjetas */
-      --panel-solido: #ffffff;    /* modales, menús, botones */
-      --panel-2: #f4f4f5;         /* zonas hundidas: pistas, segmentados */
-      --campo: #ffffff;           /* inputs */
-      --linea: #e4e4e7;
-      --linea-fuerte: #d4d4d8;
-      --t1: #09090b;              /* títulos y cifras */
-      --t2: #3f3f46;
-      --suave: #71717a;
-      --tenue: #a1a1aa;
-      --hover: rgba(9, 9, 11, .04);
-      --primario: #0c5cab;
-      --primario-hover: #0a4f94;
-      --primario-claro: #0c5cab;  /* líneas de gráficas, foco */
-      --area: rgba(12, 92, 171, .10);
-      --barra: rgba(12, 92, 171, .75);
-      --sombra: 0 1px 2px rgba(9, 9, 11, .04), 0 1px 1px rgba(9, 9, 11, .02);
-      --brillo: rgba(12, 92, 171, .07);
-      --brillo-2: rgba(16, 185, 129, .04);
-      --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-      --mono: "IBM Plex Mono", ui-monospace, monospace;
+      --bg: #f2f3f5;
+      --panel: #ffffff;
+      --panel-2: #f2f3f5;         /* zonas hundidas, pistas de barras */
+      --campo: #ffffff;
+      --linea: #ececee;
+      --linea-fuerte: #d9dadd;
+      --t1: #111111;
+      --t2: #3a3a3c;
+      --suave: #6b6b70;
+      --tenue: #a0a0a6;
+      --hover: rgba(0, 0, 0, .035);
+      --tinta: #111111;           /* botones principales */
+      --tinta-texto: #ffffff;
+      --tinta-hover: #2b2b2d;
+      --circulo: #141414;         /* fondo de los iconos */
+      --acento: #19c58c;          /* icono sobre el círculo, pestaña activa */
+      --enlace: #1463ff;
+      --rojo: #e5484d;
+      --graf-linea: #111111;
+      --graf-area: rgba(17, 17, 17, .05);
+      --graf-barra: #d5d6da;
+      --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6b70' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     }
     html.dark {
       color-scheme: dark;
-      --bg: #09090b;
-      --panel: rgba(255, 255, 255, .035);
-      --panel-solido: #131316;
-      --panel-2: rgba(255, 255, 255, .06);
-      --campo: rgba(255, 255, 255, .04);
-      --linea: rgba(255, 255, 255, .08);
-      --linea-fuerte: rgba(255, 255, 255, .14);
-      --t1: #fafafa;
-      --t2: #d4d4d8;
-      --suave: #a1a1aa;
-      --tenue: #71717a;
+      --bg: #000000;
+      --panel: #1c1c1e;
+      --panel-2: #2c2c2e;
+      --campo: #2c2c2e;
+      --linea: #2c2c2e;
+      --linea-fuerte: #3a3a3c;
+      --t1: #f5f5f7;
+      --t2: #d1d1d6;
+      --suave: #a1a1a6;
+      --tenue: #6e6e73;
       --hover: rgba(255, 255, 255, .05);
-      --primario: #0c5cab;
-      --primario-hover: #0e68c2;
-      --primario-claro: #3b8fe0;
-      --area: rgba(59, 143, 224, .15);
-      --barra: rgba(59, 143, 224, .8);
-      --sombra: none;
-      --brillo: rgba(12, 92, 171, .22);
-      --brillo-2: rgba(16, 185, 129, .08);
-      --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      --tinta: #f5f5f7;
+      --tinta-texto: #000000;
+      --tinta-hover: #ffffff;
+      --circulo: #2c2c2e;
+      --acento: #2fe0a4;
+      --enlace: #5b9bff;
+      --rojo: #ff6369;
+      --graf-linea: #f5f5f7;
+      --graf-area: rgba(255, 255, 255, .06);
+      --graf-barra: #3a3a3c;
+      --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a6' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     }
 
     html, body { touch-action: pan-x pan-y; }
-    html body {
-      background-color: var(--bg); color: var(--t1);
-      background-image: radial-gradient(900px 480px at 10% -10%, var(--brillo), transparent 70%),
-                        radial-gradient(700px 400px at 100% 0%, var(--brillo-2), transparent 70%);
-      background-attachment: fixed; background-repeat: no-repeat;
-    }
+    html body { background: var(--bg); color: var(--t1); -webkit-font-smoothing: antialiased;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .num, #summaryTotal, #savingsTotal { font-variant-numeric: tabular-nums; }
 
     /* ── Superficies ─────────────────────────────────────────── */
-    html .card { background: var(--panel); border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra); }
-    html.dark .card { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-    html .card.hover\:shadow-md:hover { border-color: var(--linea-fuerte); }
-    html .bg-white { background-color: var(--panel-solido); }
+    html .card { background: var(--panel); border-radius: 20px; border: 0; box-shadow: none; }
+    html .bg-white { background-color: var(--panel); }
     html .bg-gray-50, html .bg-gray-100 { background-color: var(--panel-2); }
     html .bg-\[\#f0ebe3\] { background-color: var(--bg); }
-    html header.bg-\[\#f0ebe3\] { background: transparent; border-bottom: 1px solid var(--linea); margin-bottom: 1rem; }
-    html .bg-emerald-600 { background-color: var(--primario); }
-    html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, .12); }
-    html.dark .bg-red-50 { background-color: rgba(239, 68, 68, .12); }
-    html .rounded-xl { border-radius: 10px; }
-    html .rounded-2xl { border-radius: 14px; }
-    html .rounded-t-2xl { border-top-left-radius: 14px; border-top-right-radius: 14px; }
-    html .shadow-sm:not(.card) { box-shadow: var(--sombra); }
-    .modal-bg { background: rgba(0, 0, 0, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-    html .modal-inner { border: 1px solid var(--linea); }
+    html .rounded-xl { border-radius: 12px; }
+    html .rounded-2xl, html .modal-inner { border-radius: 22px; }
+    html .rounded-t-2xl { border-top-left-radius: 22px; border-top-right-radius: 22px; }
+    html .shadow-sm, html .shadow-md, html .hover\:shadow-md:hover { box-shadow: none; }
+    html .shadow-lg { box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .18); }
+    html.dark .shadow-lg { box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .7); }
+    .modal-bg { background: rgba(0, 0, 0, .4); }
     .modal-inner { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    html.dark .bg-emerald-50 { background-color: rgba(47, 224, 164, .12); }
+    html.dark .bg-red-50 { background-color: rgba(255, 99, 105, .12); }
 
     /* ── Texto ───────────────────────────────────────────────── */
     html .text-gray-900, html .text-gray-800 { color: var(--t1); }
@@ -119,122 +102,124 @@
     html .text-gray-500 { color: var(--suave); }
     html .text-gray-400, html .text-gray-300 { color: var(--tenue); }
     html .hover\:text-gray-600:hover { color: var(--t1); }
-    html .placeholder-gray-400::placeholder, html input::placeholder { color: var(--tenue); }
-    /* Títulos de sección de la página: etiqueta pequeña en mayúsculas */
-    html main h2.text-base { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--suave); }
-    /* Cifras en monoespaciada (se alinean como en una app de banca) */
-    .num, #summaryTotal, #donutAmount, #savingsTotal, #summaryAvailable, #summaryPct, #summaryVsPrev,
-    #summaryDaily, #summaryWeekly { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    html .text-emerald-500 { color: #12a575; }
+    html.dark .text-emerald-500 { color: var(--acento); }
+    html .text-red-400, html .text-red-500 { color: var(--rojo); }
+    html input::placeholder { color: var(--tenue); }
+    /* Títulos de sección: frase normal, sin mayúsculas */
+    html main h2.text-base { font-size: 20px; font-weight: 600; letter-spacing: -.01em; color: var(--t1); }
+    .enlace-sec { font-size: 15px; font-weight: 600; color: var(--enlace); text-decoration: underline; text-underline-offset: 3px; }
 
-    /* ── Bordes y separadores ────────────────────────────────── */
+    /* ── Bordes ──────────────────────────────────────────────── */
     html .border-gray-100 { border-color: var(--linea); }
     html .border-gray-200 { border-color: var(--linea-fuerte); }
     html .divide-gray-50 > :not([hidden]) ~ :not([hidden]) { border-color: var(--linea); }
 
     /* ── Botones ─────────────────────────────────────────────── */
-    html .bg-gray-900 { background-color: var(--primario); }
-    html .hover\:bg-gray-800:hover { background-color: var(--primario-hover); }
+    html .bg-gray-900, html .bg-emerald-600 { background-color: var(--tinta); color: var(--tinta-texto); }
+    html .hover\:bg-gray-800:hover { background-color: var(--tinta-hover); }
+    html button.bg-gray-900 { border-radius: 999px; font-weight: 600; }
     html .hover\:bg-gray-50:hover, html .hover\:bg-white\/60:hover { background-color: var(--hover); }
-    html :focus-visible { outline: 2px solid var(--primario-claro); outline-offset: 2px; }
+    html :focus-visible { outline: 2px solid var(--enlace); outline-offset: 2px; }
 
     /* ── Campos ──────────────────────────────────────────────── */
     html input[type="text"], html input[type="number"], html input[type="date"], html input[type="month"],
     html input[type="email"], html input[type="search"], html input[type="password"], html input[type="tel"], html select, html textarea {
-      background-color: var(--campo); color: var(--t1); border-color: var(--linea-fuerte);
+      background-color: var(--campo); color: var(--t1); border-color: var(--linea-fuerte); font-size: 16px;
     }
-    html input:focus, html select:focus, html textarea:focus {
-      outline: none; border-color: var(--primario-claro); box-shadow: 0 0 0 3px rgba(12, 92, 171, .18);
-    }
+    html input:focus, html select:focus, html textarea:focus { outline: none; border-color: var(--t1); box-shadow: none; }
     html input:disabled { opacity: .7; }
-    select { appearance: none; background-image: var(--flecha); background-repeat: no-repeat; background-position: right 8px center; }
-    html select option { background: var(--panel-solido); color: var(--t1); }
+    select { appearance: none; background-image: var(--flecha); background-repeat: no-repeat; background-position: right 10px center; }
+    html select option { background: var(--panel); color: var(--t1); }
 
-    /* ── Chips de categoría (icono con tinte de su color) ───── */
-    .cat-chip { background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
-    .cat-card { position: relative; overflow: hidden; }
-    .cat-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--c); }
+    /* ── Iconos en círculo ───────────────────────────────────── */
+    .ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%;
+      background: var(--circulo); color: var(--acento); }
+    .ico svg { width: 46%; height: 46%; }
 
-    .progress-bar { height: 3px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
-
-    /* ── Cabecera: marca · pestañas · mes · menú ─────────────── */
+    /* ── Cabecera ────────────────────────────────────────────── */
     .app-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "marca acciones" "tabs tabs";
-      gap: 12px; align-items: center; padding-top: 12px; padding-bottom: 12px; }
+      gap: 14px; align-items: center; padding-top: 16px; padding-bottom: 14px; }
     .zona-marca { grid-area: marca; } .zona-tabs { grid-area: tabs; } .zona-acciones { grid-area: acciones; }
     @media (min-width: 640px) {
-      .app-header { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "marca tabs . acciones"; gap: 20px; padding-top: 16px; padding-bottom: 16px; }
+      .app-header { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "marca tabs . acciones"; gap: 24px; padding-top: 22px; }
     }
-    .tabs { display: flex; padding: 3px; gap: 2px; background: var(--panel-2); border: 1px solid var(--linea); border-radius: 10px; }
-    .tab { flex: 1; padding: 6px 18px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--suave); transition: background .15s, color .15s; }
+    .titulo-app { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; color: var(--t1); }
+    .tabs { display: flex; padding: 4px; gap: 4px; background: var(--panel); border-radius: 999px; }
+    .tab { flex: 1; padding: 7px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--suave); transition: background .15s, color .15s; }
     .tab:hover { color: var(--t1); }
-    .tab.activa { background: var(--panel-solido); color: var(--t1); box-shadow: 0 1px 2px rgba(9, 9, 11, .08); }
-    html.dark .tab.activa { background: rgba(255, 255, 255, .1); box-shadow: none; }
-    .mes-nav { display: flex; align-items: center; height: 36px; background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; }
-    .mes-nav button { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--suave); }
-    .mes-nav > button:not(.mes-label) { width: 30px; }
-    .mes-nav button:hover { color: var(--t1); }
-    .mes-label { padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--t1) !important; min-width: 72px; white-space: nowrap; }
+    .tab.activa { background: var(--tinta); color: var(--tinta-texto); }
+    .mes-nav { display: flex; align-items: center; height: 40px; }
+    .mes-nav button { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--t1); }
+    .mes-nav > button:not(.mes-label) { width: 32px; border-radius: 50%; }
+    .mes-nav > button:not(.mes-label):hover { background: var(--hover); }
+    .mes-label { padding: 0 2px; font-size: 15px; font-weight: 600; min-width: 74px; white-space: nowrap; }
     .mes-label:not(.es-actual)::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; vertical-align: middle;
-      border-radius: 50%; background: var(--primario-claro); }  /* punto = no estás en el mes actual */
-    @media (min-width: 640px) { .mes-label { min-width: 128px; } }
-    .icono-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--suave);
-      background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; transition: color .15s, border-color .15s; }
-    .icono-btn:hover { color: var(--t1); border-color: var(--linea-fuerte); }
-    .menu-app { position: absolute; right: 0; top: calc(100% + 6px); min-width: 230px; }
-    .menu-titulo { padding: 8px 16px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); }
-    .menu-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 16px; font-size: 14px; text-align: left; color: var(--t2); }
-    .menu-item:hover { background: var(--hover); color: var(--t1); }
-    .menu-item svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--suave); }
-    .menu-salir, .menu-salir svg { color: #ef4444; }
-    .menu-sep { height: 1px; margin: 4px 0; background: var(--linea); }
+      border-radius: 50%; background: var(--enlace); }  /* punto = no estás en el mes actual */
+    @media (min-width: 640px) { .mes-label { min-width: 132px; } }
+    .icono-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--t1); }
+    .icono-btn:hover { background: var(--hover); }
+    .icono-btn svg { width: 26px; height: 26px; }
+    .menu-app { position: absolute; right: 0; top: calc(100% + 6px); min-width: 240px; border: 0; border-radius: 18px; padding: 6px 0; }
+    .menu-titulo { padding: 10px 18px 4px; font-size: 13px; font-weight: 600; color: var(--tenue); }
+    .menu-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 18px; font-size: 15px; text-align: left; color: var(--t1); }
+    .menu-item:hover { background: var(--hover); }
+    .menu-item svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--t1); }
+    .menu-salir, .menu-salir svg { color: var(--rojo); }
+    .menu-sep { height: 1px; margin: 6px 0; background: var(--linea); }
 
-    /* ── Secciones ───────────────────────────────────────────── */
-    .contador { margin-left: 6px; font-weight: 400; letter-spacing: .04em; color: var(--tenue); }
-    .cat-vacia { opacity: .5; }
-    .dia-cab { display: flex; justify-content: space-between; padding: 8px 20px; font-size: 12px; font-weight: 600; color: var(--suave); background: var(--panel-2); }
+    /* ── Resumen ─────────────────────────────────────────────── */
+    .cifra-grande { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; color: var(--t1); }
+    @media (min-width: 640px) { .cifra-grande { font-size: 48px; } }
+    .barra-ppto { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+    .barra-ppto > div { height: 100%; border-radius: 99px; background: var(--tinta); transition: width .5s ease; }
+    .barra-ppto.pasado > div { background: var(--rojo); }
+    .dato-et { font-size: 13px; color: var(--suave); }
+    .dato { font-size: 17px; font-weight: 600; color: var(--t1); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acciones-rapidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 4px 0; max-width: 520px; }
+    .acciones-rapidas button { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--t1); line-height: 1.25; text-align: center; }
+    .acciones-rapidas .ico { width: 60px; height: 60px; transition: transform .15s; }
+    .acciones-rapidas .ico svg { width: 24px; height: 24px; }
+    .acciones-rapidas button:active .ico { transform: scale(.94); }
+
+    /* ── Listas ──────────────────────────────────────────────── */
+    .fila { cursor: pointer; transition: background .15s; }
+    .fila:hover { background: var(--hover); }
+    .barra-fina { height: 4px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+    .barra-fina > div { height: 100%; border-radius: 99px; background: var(--t1); }
+    .cat-vacia { opacity: .45; }
+    .dia-cab { display: flex; justify-content: space-between; padding: 14px 20px 6px; font-size: 13px; font-weight: 600; color: var(--suave); }
+    html .divide-gray-50 > .dia-cab + :not([hidden]) { border-top-color: transparent; }
+    html .divide-gray-50 > .dia-cab:first-child { padding-top: 16px; }
+    .contador { margin-left: 6px; font-size: 15px; font-weight: 400; color: var(--tenue); }
 
     /* ── Menú inferior ───────────────────────────────────────── */
-    .nav-inferior { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; border-top: 1px solid var(--linea);
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-      background: color-mix(in srgb, var(--panel-solido) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-    html.dark .nav-inferior { background: rgba(13, 13, 16, .88); }
-    .nav-in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
-    .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; font-size: 11px; font-weight: 500; color: var(--tenue); transition: color .15s; }
-    .nav-btn svg { width: 22px; height: 22px; }
-    .nav-btn:hover { color: var(--t1); }
-    .nav-btn.activo, .nav-btn.activo:hover { color: var(--primario-claro); font-weight: 600; }
-    .nav-mas { justify-self: center; width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
-      color: #fff; background: var(--primario); box-shadow: 0 8px 18px -8px rgba(12, 92, 171, .7); transition: background .15s, transform .15s; }
-    .nav-mas:hover { background: var(--primario-hover); }
-    .nav-mas:active { transform: scale(.94); }
-    .nav-mas svg { width: 22px; height: 22px; }
-    .enlace-sec { font-size: 12px; font-weight: 500; color: var(--primario-claro); }
-    .enlace-sec:hover { text-decoration: underline; }
+    .nav-inferior { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--panel); border-top: 1px solid var(--linea);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+    .nav-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+    .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; font-size: 12px; color: var(--t2); }
+    .nav-btn svg { width: 26px; height: 26px; color: var(--t1); }
+    .nav-btn.activo { color: var(--t1); font-weight: 700; }
+    .nav-btn.activo svg { color: var(--acento); }
+    .nav-btn.activo svg [data-relleno] { fill: currentColor; }
 
     /* ── LOADING ───────────────────────────────────────────── */
-    #loadingOverlay {
-      position: fixed; inset: 0; z-index: 9998;
-      background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(4px);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-    }
+    #loadingOverlay { position: fixed; inset: 0; z-index: 9998; background: color-mix(in srgb, var(--bg) 85%, transparent);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
     #loadingOverlay.hidden { display: none; }
-    .spinner {
-      width: 32px; height: 32px; border: 3px solid var(--linea-fuerte);
-      border-top-color: var(--primario-claro); border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
+    .spinner { width: 32px; height: 32px; border: 3px solid var(--linea-fuerte); border-top-color: var(--t1); border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ── TOAST ─────────────────────────────────────────────── */
     #toast {
-      position: fixed; bottom: calc(92px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(12px);
+      position: fixed; bottom: calc(96px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(12px);
       opacity: 0; visibility: hidden; max-width: calc(100vw - 32px);
-      background: #18181b; color: #fafafa; border: 1px solid rgba(255, 255, 255, .1); padding: 10px 18px; border-radius: 10px;
-      font-size: 13px; font-weight: 500; z-index: 9999;
+      background: var(--tinta); color: var(--tinta-texto); padding: 12px 20px; border-radius: 999px;
+      font-size: 14px; font-weight: 600; z-index: 9999;
       transition: transform .25s ease, opacity .25s ease, visibility .25s; pointer-events: none;
     }
     #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
-    #toast.error { background: #dc2626; }
+    #toast.error { background: var(--rojo); color: #fff; }
   </style>
 </head>
 <body class="min-h-screen font-sans">
@@ -320,12 +305,9 @@
   <!-- HEADER: marca · pestañas · mes · menú -->
   <header class="bg-[#f0ebe3]">
     <div class="app-header max-w-4xl mx-auto px-4 sm:px-6">
-      <div class="zona-marca flex items-center gap-3 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">g</div>
-        <div class="min-w-0 hidden sm:block">
-          <div class="text-sm font-semibold text-gray-800 truncate">Cuaderno de gastos</div>
-          <div class="text-xs text-gray-400 truncate hidden sm:block" id="headerGreeting">Hola · <span id="headerDate"></span></div>
-        </div>
+      <div class="zona-marca min-w-0">
+        <div class="titulo-app">Mis gastos</div>
+        <div class="text-[13px] text-gray-500 truncate mt-0.5" id="headerGreeting">Hola · <span id="headerDate"></span></div>
       </div>
 
       <nav class="zona-tabs tabs" aria-label="Secciones">
@@ -336,17 +318,17 @@
       <div class="zona-acciones flex items-center gap-2">
         <div id="mesNav" class="mes-nav">
           <button onclick="cambiarMes(-1)" title="Mes anterior" aria-label="Mes anterior">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
           </button>
           <button id="mesLabel" class="mes-label" onclick="irAMesActual()" title="Ir al mes actual"></button>
           <button onclick="cambiarMes(1)" title="Mes siguiente" aria-label="Mes siguiente">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
           </button>
         </div>
 
         <div class="relative">
-          <button id="menuBtn" onclick="toggleAppMenu()" title="Menú" aria-label="Menú" class="icono-btn">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <button id="menuBtn" onclick="toggleAppMenu()" title="Mi cuenta y opciones" aria-label="Mi cuenta y opciones" class="icono-btn">
+            <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.2"/><path stroke-linecap="round" d="M6.2 18.4c1.3-2 3.3-3.1 5.8-3.1s4.5 1.1 5.8 3.1"/></svg>
           </button>
           <div id="appMenu" class="hidden menu-app bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-30">
             <div class="menu-titulo">Mes y gastos</div>
@@ -391,65 +373,54 @@
   <main id="gastosView" class="px-4 sm:px-6 pb-28 max-w-4xl mx-auto">
 
     <!-- ═══ RESUMEN ═══ -->
-    <section id="sec-resumen" class="seccion space-y-4 sm:space-y-5">
-      <!-- SUMMARY CARD -->
-      <div class="card p-4 sm:p-6 shadow-sm">
-        <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
-          <div class="relative flex-shrink-0">
-            <canvas id="donutChart" width="120" height="120" style="width:120px;height:120px"></canvas>
-            <div class="absolute inset-0 flex flex-col items-center justify-center px-2 pointer-events-none">
-              <span class="text-xs text-gray-400 leading-tight">Gastado</span>
-              <span id="donutAmount" class="text-sm font-bold text-gray-800 leading-tight text-center"></span>
-              <span id="donutPct" class="text-gray-400 leading-tight text-center" style="font-size:10px"></span>
-            </div>
-          </div>
-          <div class="flex-1 w-full">
-            <div id="summaryLabel" class="text-xs font-medium text-gray-400 tracking-wider uppercase mb-1 text-center sm:text-left">Gastos</div>
-            <div class="flex items-baseline gap-2 mb-3 sm:mb-4 justify-center sm:justify-start">
-              <span id="summaryTotal" class="text-3xl sm:text-4xl font-bold text-gray-900">0,00 €</span>
-              <span id="summaryBudgetLabel" class="text-sm text-gray-400"></span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 sm:flex sm:justify-start sm:gap-8">
-              <div class="text-center sm:text-left">
-                <div class="text-[10px] sm:text-xs text-gray-400 uppercase tracking-tight sm:tracking-wider">Disponible</div>
-                <div id="summaryAvailable" class="text-sm sm:text-lg font-semibold text-gray-400 truncate">—</div>
-              </div>
-              <div class="text-center sm:text-left">
-                <div class="text-[10px] sm:text-xs text-gray-400 uppercase tracking-tight sm:tracking-wider">Del presup.</div>
-                <div id="summaryPct" class="text-sm sm:text-lg font-semibold text-gray-800 truncate">—</div>
-              </div>
-              <div class="text-center sm:text-left">
-                <div id="summaryVsPrevLabel" class="text-[10px] sm:text-xs text-gray-400 uppercase tracking-tight sm:tracking-wider truncate">VS anterior</div>
-                <div id="summaryVsPrev" class="text-sm sm:text-lg font-semibold text-gray-400 truncate">—</div>
-              </div>
-            </div>
-            <div id="summaryPaceRow" class="hidden grid grid-cols-2 gap-2 sm:flex sm:justify-start sm:gap-8 mt-3 pt-3 border-t border-gray-100">
-              <div class="text-center sm:text-left">
-                <div class="text-[10px] sm:text-xs text-gray-400 uppercase tracking-tight sm:tracking-wider">Disp. diario</div>
-                <div id="summaryDaily" class="text-sm sm:text-lg font-semibold text-gray-400 truncate">—</div>
-              </div>
-              <div class="text-center sm:text-left">
-                <div class="text-[10px] sm:text-xs text-gray-400 uppercase tracking-tight sm:tracking-wider">Disp. semanal</div>
-                <div id="summaryWeekly" class="text-sm sm:text-lg font-semibold text-gray-400 truncate">—</div>
-              </div>
-            </div>
-          </div>
+    <section id="sec-resumen" class="seccion space-y-6">
+      <!-- Cifra del mes -->
+      <div class="card p-6">
+        <div id="summaryLabel" class="text-[15px] text-gray-500">Gastado este mes</div>
+        <div id="summaryTotal" class="num cifra-grande mt-1">0,00 €</div>
+        <div id="summaryBudgetLabel" class="text-[15px] text-gray-500 mt-1"></div>
+        <div id="summaryBar" class="barra-ppto mt-4 hidden"><div style="width:0%"></div></div>
+        <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-gray-100">
+          <div class="min-w-0"><div class="dato-et">Te quedan</div><div id="summaryAvailable" class="num dato">—</div></div>
+          <div class="min-w-0"><div class="dato-et">Al día</div><div id="summaryDaily" class="num dato">—</div></div>
+          <div class="min-w-0"><div id="summaryVsPrevLabel" class="dato-et">Mes anterior</div><div id="summaryVsPrev" class="num dato">—</div></div>
         </div>
       </div>
-      <div>
-        <div class="flex justify-between items-center mb-3">
-          <h2 class="text-base font-semibold text-gray-800">Dónde se va</h2>
-          <button onclick="irSeccion('categorias')" class="enlace-sec">Ver categorías ›</button>
-        </div>
-        <div id="resumenCats" class="card shadow-sm divide-y divide-gray-50 overflow-hidden"></div>
+
+      <!-- Accesos rápidos -->
+      <div class="acciones-rapidas">
+        <button onclick="openModal()">
+          <span class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+          Añadir gasto
+        </button>
+        <button onclick="openBudgetModal()">
+          <span class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/></svg></span>
+          Presupuesto
+        </button>
+        <button onclick="openFixedModal()">
+          <span class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg></span>
+          Cuotas fijas
+        </button>
+        <button onclick="openExportModal()">
+          <span class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></span>
+          Exportar
+        </button>
       </div>
 
       <div>
-        <div class="flex justify-between items-center mb-3">
-          <h2 class="text-base font-semibold text-gray-800">Últimos gastos</h2>
-          <button onclick="irSeccion('movimientos')" class="enlace-sec">Ver todos ›</button>
+        <div class="flex justify-between items-baseline mb-3">
+          <h2 class="text-base font-semibold text-gray-800">En qué gastas</h2>
+          <button onclick="irSeccion('categorias')" class="enlace-sec">Ver todas</button>
         </div>
-        <div id="resumenMovs" class="card shadow-sm divide-y divide-gray-50 overflow-hidden"></div>
+        <div id="resumenCats" class="card divide-y divide-gray-50 overflow-hidden"></div>
+      </div>
+
+      <div>
+        <div class="flex justify-between items-baseline mb-3">
+          <h2 class="text-base font-semibold text-gray-800">Últimos movimientos</h2>
+          <button onclick="irSeccion('movimientos')" class="enlace-sec">Mostrar más</button>
+        </div>
+        <div id="resumenMovs" class="card divide-y divide-gray-50 overflow-hidden"></div>
       </div>
     </section>
 
@@ -457,9 +428,9 @@
     <section id="sec-categorias" class="seccion hidden">
       <div class="flex justify-between items-center mb-3">
         <h2 class="text-base font-semibold text-gray-800">Por categoría <span id="catCount" class="contador"></span></h2>
-        <button id="verTodasCats" onclick="toggleTodasCats()" class="text-xs text-gray-500 hover:text-gray-600 transition">Ver todas</button>
+        <button id="verTodasCats" onclick="toggleTodasCats()" class="enlace-sec">Ver todas</button>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3" id="categoryGrid"></div>
+      <div class="card divide-y divide-gray-50 overflow-hidden" id="categoryGrid"></div>
     </section>
 
     <!-- ═══ MOVIMIENTOS ═══ -->
@@ -519,22 +490,23 @@
   <nav id="navInferior" class="nav-inferior" aria-label="Secciones">
     <div class="nav-in">
       <button data-sec="resumen" onclick="irSeccion('resumen')" class="nav-btn activo">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5" stroke-width="2"/><rect x="14" y="3" width="7" height="5" rx="1.5" stroke-width="2"/><rect x="14" y="12" width="7" height="9" rx="1.5" stroke-width="2"/><rect x="3" y="16" width="7" height="5" rx="1.5" stroke-width="2"/></svg>
+        <svg fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" viewBox="0 0 24 24"><path data-relleno d="M3.5 10.2 12 3.5l8.5 6.7V20a.5.5 0 0 1-.5.5h-5.2v-6h-5.6v6H4a.5.5 0 0 1-.5-.5z"/></svg>
         <span>Resumen</span>
       </button>
       <button data-sec="categorias" onclick="irSeccion('categorias')" class="nav-btn">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linejoin="round" stroke-width="2" d="M12 3a9 9 0 109 9h-9V3z"/><path stroke-linejoin="round" stroke-width="2" d="M15 3.5A9 9 0 0120.5 9H15V3.5z"/></svg>
+        <svg fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" viewBox="0 0 24 24"><path data-relleno d="M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z"/><path data-relleno d="M14 2.6A8.5 8.5 0 0 1 21.4 10H14z"/></svg>
         <span>Categorías</span>
       </button>
-      <button onclick="openModal()" class="nav-mas" title="Añadir gasto" aria-label="Añadir gasto">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg>
+      <button onclick="openModal()" class="nav-btn" title="Añadir gasto">
+        <svg fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span>Añadir</span>
       </button>
       <button data-sec="movimientos" onclick="irSeccion('movimientos')" class="nav-btn">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+        <svg fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 8h13.5M14 4.5 17.5 8 14 11.5M20 16H6.5M10 12.5 6.5 16 10 19.5"/></svg>
         <span>Movimientos</span>
       </button>
       <button data-sec="graficas" onclick="irSeccion('graficas')" class="nav-btn">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M7 15l4-4 3 3 6-6"/></svg>
+        <svg fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4v15.5a.5.5 0 0 0 .5.5H20"/><path d="M7.5 15l4-4.5 3 3L20 7"/></svg>
         <span>Gráficas</span>
       </button>
     </div>
@@ -553,9 +525,9 @@
       </button>
     </div>
 
-    <div class="card p-6 shadow-sm text-center">
-      <div class="text-xs font-medium text-gray-400 tracking-wider uppercase mb-2">Total ahorrado</div>
-      <div id="savingsTotal" class="text-4xl font-bold text-gray-900">0,00 €</div>
+    <div class="card p-6">
+      <div class="text-[15px] text-gray-500">Total ahorrado</div>
+      <div id="savingsTotal" class="num cifra-grande mt-1">0,00 €</div>
     </div>
 
     <div>
@@ -819,6 +791,30 @@
       otras:          { label: 'Otras',          color: '#94a3b8', bg: '#f8fafc', icon: '📦', budget: 100  },
     };
 
+    // Iconos de línea de cada categoría (sustituyen a los emojis en pantalla; el informe PDF
+    // sigue usando `icon`). Se pintan dentro de un círculo con icoCat().
+    const ICONOS_CAT = {
+      vivienda:      '<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>',
+      comida:        '<path d="M7 3v7.5M5 3v5a2 2 0 0 0 4 0V3M7 10.5V21"/><path d="M17.5 21V3c-2.2 1-3.5 3.3-3.5 6.5V13h3.5"/>',
+      transporte:    '<rect x="5" y="3.5" width="14" height="13.5" rx="2.5"/><path d="M5 11h14M8 17v3M16 17v3M8.5 14h.01M15.5 14h.01"/>',
+      ocio:          '<circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.7v6.6l5.3-3.3z"/>',
+      educacion:     '<path d="M4.5 19V5.5A2 2 0 0 1 6.5 3.5h13v14h-13a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/>',
+      compras:       '<path d="M5 8h14l-1 12.5H6z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>',
+      facturas:      '<path d="M6 3.5h8.5l4 4V20.5H6z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h6"/>',
+      creditos:      '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+      ahorro:        '<ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5.5c0 1.7 3.1 3 7 3s7-1.3 7-3V6.5M5 12v5.5c0 1.7 3.1 3 7 3s7-1.3 7-3V12"/>',
+      salud:         '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
+      viajes:        '<rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V4.5h6V7M4 12.5h16"/>',
+      regalos:       '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8.5h14V12M12 8v12.5"/><path d="M12 8C10.5 4.5 7 4 7 6s3 2 5 2zm0 0c1.5-3.5 5-4 5-2s-3 2-5 2z"/>',
+      inversiones:   '<path d="M3.5 17 9 11.5l4 4 7.5-7.5"/><path d="M15 8h5.5v5.5"/>',
+      suscripciones: '<path d="M17 3.5 20.5 7 17 10.5"/><path d="M3.5 12V10a3 3 0 0 1 3-3h14M7 20.5 3.5 17 7 13.5"/><path d="M20.5 12v2a3 3 0 0 1-3 3h-14"/>',
+      otras:         '<path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/>',
+    };
+    Object.entries(ICONOS_CAT).forEach(([k, p]) => { if (CATEGORIES[k]) CATEGORIES[k].svg = p; });
+    function icoCat(cat, tam = 'w-11 h-11') {
+      return `<span class="ico ${tam}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${(cat && cat.svg) || ICONOS_CAT.otras}</svg></span>`;
+    }
+
     let expenses     = [];
     let BUDGET_TOTAL = 0;
 
@@ -851,7 +847,11 @@
     }
 
     // ── UTILS ────────────────────────────────────────────────────────
-    function fmt(n) { return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    // 1.234,56 (con punto de miles siempre; es-ES no lo pone hasta 10.000)
+    function fmt(n) {
+      const [ent, dec] = Math.abs(n).toFixed(2).split('.');
+      return (n < 0 ? '-' : '') + ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + dec;
+    }
     function monthExpenses(month) { return expenses.filter(e => e.date.startsWith(month) && e.amount > 0); }
     function byCategory(month) {
       const totals = {};
@@ -1112,38 +1112,43 @@
 
     // ── COLORES DEL TEMA PARA GRÁFICAS ─────────────────────────────
     function colorTema(nombre) { return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim(); }
-    Chart.defaults.font.family = '"IBM Plex Sans", -apple-system, sans-serif';
+    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-    // ── DONUT CHART ──────────────────────────────────────────────────
-    let donutChartInst;
-    function renderDonut(month) {
-      const totals = byCategory(month);
-      const keys   = Object.keys(CATEGORIES);
-      const data   = keys.map(k => totals[k] || 0);
-      const colors = keys.map(k => CATEGORIES[k].color);
-      const ctx    = document.getElementById('donutChart').getContext('2d');
-      if (donutChartInst) donutChartInst.destroy();
-      donutChartInst = new Chart(ctx, {
-        type: 'doughnut',
-        data: { datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: colorTema('--panel-solido'), hoverOffset: 4 }] },
-        options: {
-          maintainAspectRatio: false,
-          cutout: '68%',
-          plugins: { legend: { display: false }, tooltip: { callbacks: { label: i => ` ${CATEGORIES[keys[i.dataIndex]].label}: ${fmt(i.raw)} €` } } },
-          animation: { animateRotate: true, duration: 600 }
-        }
-      });
-    }
-
-    // ── CATEGORY GRID ────────────────────────────────────────────────
-    // Solo las categorías con gasto, de mayor a menor; «Ver todas» añade las vacías.
+    // ── CATEGORÍAS ───────────────────────────────────────────────────
+    // Lista con las categorías con gasto, de mayor a menor; «Ver todas» añade las vacías.
+    // La barra es el % del presupuesto total del mes (o del gasto total si no hay presupuesto).
     let verTodasCats = false;
     function toggleTodasCats() { verTodasCats = !verTodasCats; renderCategoryGrid(currentMonth); }
 
-    function renderCategoryGrid(month) {
+    function datosCategorias(month) {
       const totals = byCategory(month);
       const todas = Object.entries(CATEGORIES).map(([key, cat]) => ({ key, cat, spent: totals[key] || 0 }));
       const conGasto = todas.filter(c => c.spent > 0).sort((a, b) => b.spent - a.spent);
+      const base = BUDGET_TOTAL > 0 ? BUDGET_TOTAL : conGasto.reduce((s, c) => s + c.spent, 0);
+      return { todas, conGasto, base, texto: BUDGET_TOTAL > 0 ? 'del presupuesto' : 'del gasto' };
+    }
+
+    function filaCategoria({ cat, spent }, base, texto) {
+      const exacto = base ? spent / base * 100 : 0;
+      const pct = exacto > 0 && exacto < 1 ? '<1' : Math.round(exacto);
+      return `
+          <div class="flex items-center gap-4 px-5 py-4 ${spent > 0 ? '' : 'cat-vacia'}">
+            ${icoCat(cat)}
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-baseline gap-3">
+                <span class="text-[16px] text-gray-800 truncate">${cat.label}</span>
+                <span class="num text-[16px] font-semibold text-gray-800 whitespace-nowrap">${fmt(spent)} €</span>
+              </div>
+              <div class="flex items-center gap-3 mt-2">
+                <div class="barra-fina flex-1"><div style="width:${Math.min(100, exacto)}%"></div></div>
+                <span class="num text-[12px] text-gray-500 whitespace-nowrap">${pct} % ${texto}</span>
+              </div>
+            </div>
+          </div>`;
+    }
+
+    function renderCategoryGrid(month) {
+      const { todas, conGasto, base, texto } = datosCategorias(month);
       const lista = verTodasCats ? [...conGasto, ...todas.filter(c => c.spent <= 0)] : conGasto;
 
       document.getElementById('catCount').textContent = conGasto.length ? `${conGasto.length} de ${todas.length}` : '';
@@ -1151,30 +1156,9 @@
       btn.textContent = verTodasCats ? 'Solo con gasto' : 'Ver todas';
       btn.classList.toggle('hidden', conGasto.length === todas.length);
 
-      const grid = document.getElementById('categoryGrid');
-      if (!lista.length) {
-        grid.innerHTML = `<div class="col-span-full card p-6 text-center text-sm text-gray-400">Aún no hay gastos este mes</div>`;
-        return;
-      }
-      // Barra = parte del presupuesto total del mes que se lleva la categoría.
-      // Sin presupuesto, parte del gasto total del mes.
-      const base = BUDGET_TOTAL > 0 ? BUDGET_TOTAL : conGasto.reduce((s, c) => s + c.spent, 0);
-      const texto = BUDGET_TOTAL > 0 ? 'del presupuesto' : 'del gasto';
-      grid.innerHTML = lista.map(({ cat, spent }) => {
-        const exacto = base ? spent / base * 100 : 0;
-        const pct = exacto > 0 && exacto < 1 ? '<1' : Math.round(exacto);
-        const barra = base ? `
-            <div class="progress-bar mt-3"><div class="progress-fill" style="width:${Math.min(100, exacto)}%;background:var(--c)"></div></div>
-            <div class="mt-1.5 text-[11px] text-gray-400"><span class="num">${pct}%</span> ${texto}</div>` : '';
-        return `
-          <div class="card cat-card p-4 shadow-sm ${spent > 0 ? '' : 'cat-vacia'}" style="--c:${cat.color}">
-            <div class="flex items-center gap-2 mb-3 min-w-0">
-              <span class="cat-chip w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0">${cat.icon}</span>
-              <span class="text-xs text-gray-500 font-medium truncate">${cat.label}</span>
-            </div>
-            <div class="num text-xl font-semibold text-gray-800">${fmt(spent)} €</div>${barra}
-          </div>`;
-      }).join('');
+      document.getElementById('categoryGrid').innerHTML = !lista.length
+        ? `<div class="p-6 text-center text-sm text-gray-400">Aún no hay gastos este mes</div>`
+        : lista.map(c => filaCategoria(c, base, texto)).join('');
     }
 
     // ── TREND CHART ──────────────────────────────────────────────────
@@ -1191,7 +1175,7 @@
       if (trendChartInst) trendChartInst.destroy();
       trendChartInst = new Chart(ctx, {
         type: 'line',
-        data: { labels, datasets: [{ data, borderColor: colorTema('--primario-claro'), backgroundColor: colorTema('--area'), fill: true, tension: 0.35, pointBackgroundColor: colorTema('--primario-claro'), pointRadius: 4, pointHoverRadius: 6, borderWidth: 2 }] },
+        data: { labels, datasets: [{ data, borderColor: colorTema('--graf-linea'), backgroundColor: colorTema('--graf-area'), fill: true, tension: 0.35, pointBackgroundColor: colorTema('--graf-linea'), pointRadius: 3, pointHoverRadius: 6, borderWidth: 2 }] },
         options: {
           plugins: { legend: { display: false } },
           scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: colorTema('--tenue') } }, y: { display: false } },
@@ -1216,7 +1200,7 @@
       if (dailyChartInst) dailyChartInst.destroy();
       dailyChartInst = new Chart(ctx, {
         type: 'bar',
-        data: { labels: days, datasets: [{ data, backgroundColor: colorTema('--barra'), borderRadius: 3, borderSkipped: false }] },
+        data: { labels: days, datasets: [{ data, backgroundColor: days.map(d => `${month}-${String(d).padStart(2,'0')}` === isoLocal(new Date()) ? colorTema('--acento') : colorTema('--graf-barra')), borderRadius: 4, borderSkipped: false }] },
         options: {
           plugins: { legend: { display: false } },
           scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, color: colorTema('--tenue'), maxTicksLimit: 10 } }, y: { display: false } },
@@ -1241,26 +1225,22 @@
       return s[0].toUpperCase() + s.slice(1);
     }
 
-    // Fila de un gasto (lista de movimientos y «Últimos gastos» del resumen)
+    // Fila de un gasto (lista de movimientos y «Últimos movimientos» del resumen).
+    // Pulsar la fila abre la edición; la papelera borra.
     function filaMovimiento(e, conFecha) {
       const cat = CATEGORIES[e.cat] || CATEGORIES.otras;
-      const sub = [cat.label, conFecha ? etiquetaDia(e.date) : '', e.note ? esc(e.note) : ''].filter(Boolean).join(' · ');
+      const sub = [conFecha ? etiquetaDia(e.date) : cat.label, e.note ? esc(e.note) : ''].filter(Boolean).join(' · ');
       return `
-          <div class="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 transition group">
-            <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base flex-shrink-0" style="--c:${cat.color}">${cat.icon}</div>
+          <div class="fila flex items-center gap-4 px-5 py-3.5 group" onclick="openEditModal('${e.id}')">
+            ${icoCat(cat)}
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-medium text-gray-800 truncate">${esc(e.desc)}</div>
-              <div class="text-xs text-gray-400 truncate">${sub}</div>
+              <div class="text-[16px] text-gray-800 truncate">${esc(e.desc)}</div>
+              <div class="text-[14px] text-gray-500 truncate">${sub}</div>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="num text-sm font-semibold text-gray-700">−${fmt(e.amount)} €</span>
-              <button onclick="openEditModal('${e.id}')" title="Editar" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-blue-400">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-              </button>
-              <button onclick="deleteExpense('${e.id}')" title="Borrar" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-red-400">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-              </button>
-            </div>
+            <span class="num text-[16px] text-gray-800 whitespace-nowrap">-${fmt(e.amount)} €</span>
+            <button onclick="event.stopPropagation(); deleteExpense('${e.id}')" title="Borrar" aria-label="Borrar" class="-mr-1 p-1 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-red-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>
+            </button>
           </div>`;
     }
 
@@ -1295,42 +1275,22 @@
       filtered.forEach(e => {
         if (e.date !== diaAnterior) {
           diaAnterior = e.date;
-          html += `<div class="dia-cab"><span>${etiquetaDia(e.date, buscando && !e.date.startsWith(anioActual))}</span><span class="num">−${fmt(porDia[e.date])} €</span></div>`;
+          html += `<div class="dia-cab"><span>${etiquetaDia(e.date, buscando && !e.date.startsWith(anioActual))}</span><span class="num">-${fmt(porDia[e.date])} €</span></div>`;
         }
         html += filaMovimiento(e, false);
       });
       list.innerHTML = html;
     }
 
-    // ── RESUMEN: «Dónde se va» (top 4 categorías) y «Últimos gastos» (5) ──
+    // ── RESUMEN: «En qué gastas» (top 4) y «Últimos movimientos» (3) ──
     function renderResumen(month) {
-      const totals = byCategory(month);
-      const conGasto = Object.values(CATEGORIES).map((cat, i) => ({ cat, spent: totals[Object.keys(CATEGORIES)[i]] || 0 }))
-        .filter(c => c.spent > 0).sort((a, b) => b.spent - a.spent);
-      const base = BUDGET_TOTAL > 0 ? BUDGET_TOTAL : conGasto.reduce((s, c) => s + c.spent, 0);
+      const { conGasto, base, texto } = datosCategorias(month);
       const vacio = t => `<div class="p-6 text-center text-gray-400 text-sm">${t}</div>`;
-
       document.getElementById('resumenCats').innerHTML = !conGasto.length ? vacio('Aún no hay gastos este mes') :
-        conGasto.slice(0, 4).map(({ cat, spent }) => {
-          const p = base ? spent / base * 100 : 0;
-          return `
-          <div class="flex items-center gap-3 px-5 py-3" style="--c:${cat.color}">
-            <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base flex-shrink-0">${cat.icon}</div>
-            <div class="flex-1 min-w-0">
-              <div class="flex justify-between items-baseline gap-3 text-sm">
-                <span class="font-medium text-gray-800 truncate">${cat.label}</span>
-                <span class="num font-semibold text-gray-700">${fmt(spent)} €</span>
-              </div>
-              <div class="flex items-center gap-2 mt-1.5">
-                <div class="progress-bar flex-1"><div class="progress-fill" style="width:${Math.min(100, p)}%;background:var(--c)"></div></div>
-                <span class="num text-[11px] text-gray-400 w-9 text-right">${p > 0 && p < 1 ? '<1' : Math.round(p)}%</span>
-              </div>
-            </div>
-          </div>`;
-        }).join('');
+        conGasto.slice(0, 4).map(c => filaCategoria(c, base, texto)).join('');
 
       const ultimos = expenses.filter(e => e.date.startsWith(month) && e.amount > 0)
-        .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+        .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
       document.getElementById('resumenMovs').innerHTML = !ultimos.length ? vacio('No hay gastos este mes') :
         ultimos.map(e => filaMovimiento(e, true)).join('');
     }
@@ -1343,7 +1303,6 @@
       SECCIONES.forEach(s => document.getElementById('sec-' + s).classList.toggle('hidden', s !== sec));
       document.querySelectorAll('#navInferior [data-sec]').forEach(b => b.classList.toggle('activo', b.dataset.sec === sec));
       // Las gráficas se pintan al mostrarse: en una sección oculta no tienen tamaño
-      if (sec === 'resumen')  renderDonut(currentMonth);
       if (sec === 'graficas') { renderTrend(); renderDaily(currentMonth); }
       window.scrollTo(0, 0);
     }
@@ -1366,61 +1325,51 @@
 
     // ── SUMMARY ──────────────────────────────────────────────────────
     function renderSummary(month) {
-      const total    = monthExpenses(month).reduce((s,e) => s+e.amount, 0);
+      const total     = monthExpenses(month).reduce((s,e) => s+e.amount, 0);
       const hasBudget = BUDGET_TOTAL > 0;
       const available = hasBudget ? BUDGET_TOTAL - total : null;
       const pct       = hasBudget ? Math.round((total / BUDGET_TOTAL) * 100) : null;
 
-      const [y,m]    = month.split('-').map(Number);
+      const [y,m]     = month.split('-').map(Number);
       const prevMonth = m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`;
       const prevTotal = expenses.filter(e => e.date.startsWith(prevMonth) && e.amount > 0).reduce((s,e) => s+e.amount, 0);
       const vsPrev    = prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
-      const prevName  = MONTH_NAMES[parseInt(prevMonth.split('-')[1]) - 1].slice(0,3);
 
-      const k = total >= 1000 ? `${(total/1000).toFixed(1)}k€` : `${fmt(total)} €`;
-      document.getElementById('donutAmount').textContent = k;
-      document.getElementById('donutPct').textContent = hasBudget ? `${pct}%` : '';
-
-      document.getElementById('summaryLabel').textContent = `Gastos · ${MONTH_NAMES[m-1]} ${y}`;
+      document.getElementById('summaryLabel').textContent = `Gastado en ${MONTH_NAMES[m-1].toLowerCase()}${y !== _now.getFullYear() ? ' ' + y : ''}`;
       document.getElementById('summaryTotal').textContent = `${fmt(total)} €`;
-      document.getElementById('summaryBudgetLabel').textContent = hasBudget ? `de ${fmt(BUDGET_TOTAL)} €` : '';
+      document.getElementById('summaryBudgetLabel').textContent = hasBudget
+        ? `de ${fmt(BUDGET_TOTAL)} € de presupuesto · ${pct} %` : 'Sin presupuesto para este mes';
+
+      const bar = document.getElementById('summaryBar');
+      bar.classList.toggle('hidden', !hasBudget);
+      bar.classList.toggle('pasado', hasBudget && total > BUDGET_TOTAL);
+      bar.firstElementChild.style.width = hasBudget ? `${Math.min(100, pct)}%` : '0%';
 
       const availEl = document.getElementById('summaryAvailable');
       availEl.textContent = hasBudget ? `${fmt(available)} €` : '—';
-      availEl.className = `text-base sm:text-lg font-semibold ${hasBudget && available >= 0 ? 'text-emerald-500' : hasBudget ? 'text-red-400' : 'text-gray-400'}`;
+      availEl.classList.toggle('text-red-400', hasBudget && available < 0);
 
-      document.getElementById('summaryPct').textContent = hasBudget ? `${pct}%` : '—';
-
-      const vsEl = document.getElementById('summaryVsPrev');
-      vsEl.textContent = vsPrev !== null ? `${vsPrev >= 0 ? '+' : ''}${vsPrev}%` : '—';
-      vsEl.className = `text-base sm:text-lg font-semibold ${vsPrev === null ? 'text-gray-400' : vsPrev > 0 ? 'text-red-400' : 'text-emerald-500'}`;
-      document.getElementById('summaryVsPrevLabel').textContent = `Gasto vs ${prevName}`;
-
-      const paceRow = document.getElementById('summaryPaceRow');
+      // «Al día»: lo que queda repartido entre los días que faltan (solo en el mes actual)
+      const dailyEl = document.getElementById('summaryDaily');
       const isCurrentMonth = month === `${_now.getFullYear()}-${String(_now.getMonth()+1).padStart(2,'0')}`;
       if (hasBudget && isCurrentMonth) {
-        paceRow.classList.remove('hidden');
-        const daysInMonth  = lastDayOfMonth(y, m);
-        const daysLeft     = daysInMonth - _now.getDate() + 1;
-        const dailyAvail   = available / daysLeft;
-        const weeksLeft    = daysLeft / 7;
-        const weeklyAvail  = available / weeksLeft;
-
-        const dailyEl = document.getElementById('summaryDaily');
-        dailyEl.textContent = `${fmt(dailyAvail)} €`;
-        dailyEl.className = `text-base sm:text-lg font-semibold ${dailyAvail >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
-
-        const weeklyEl = document.getElementById('summaryWeekly');
-        weeklyEl.textContent = `${fmt(weeklyAvail)} €`;
-        weeklyEl.className = `text-base sm:text-lg font-semibold ${weeklyAvail >= 0 ? 'text-emerald-500' : 'text-red-400'}`;
+        const daysLeft = lastDayOfMonth(y, m) - _now.getDate() + 1;
+        dailyEl.textContent = `${fmt(available / daysLeft)} €`;
+        dailyEl.classList.toggle('text-red-400', available < 0);
       } else {
-        paceRow.classList.add('hidden');
+        dailyEl.textContent = '—';
+        dailyEl.classList.remove('text-red-400');
       }
+
+      document.getElementById('summaryVsPrevLabel').textContent = `vs ${MONTH_NAMES[parseInt(prevMonth.split('-')[1]) - 1].toLowerCase()}`;
+      const vsEl = document.getElementById('summaryVsPrev');
+      vsEl.textContent = vsPrev !== null ? `${vsPrev > 0 ? '+' : ''}${vsPrev} %` : '—';
+      vsEl.classList.toggle('text-red-400', vsPrev !== null && vsPrev > 0);
+      vsEl.classList.toggle('text-emerald-500', vsPrev !== null && vsPrev < 0);
     }
 
     // ── RENDER ALL ───────────────────────────────────────────────────
     function renderAll(month) {
-      renderDonut(month);
       renderCategoryGrid(month);
       renderTrend();
       renderDaily(month);
@@ -1483,7 +1432,7 @@
         const cat = CATEGORIES[f.cat];
         return `
           <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-gray-100">
-            <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base flex-shrink-0" style="--c:${cat.color}">${cat.icon}</div>
+            ${icoCat(cat, 'w-10 h-10')}
             <div class="flex-1 min-w-0">
               <div class="text-sm font-medium text-gray-800 truncate">${f.desc}</div>
               <div class="text-xs text-gray-400">${cat.label} · día ${f.day} de cada mes</div>
@@ -1569,7 +1518,7 @@
         const [ey, em] = s.lastDate.split('-');
         return `
           <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-gray-100">
-            <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base flex-shrink-0" style="--c:${cat.color}">${cat.icon}</div>
+            ${icoCat(cat, 'w-10 h-10')}
             <div class="flex-1 min-w-0">
               <div class="text-sm font-medium text-gray-800 truncate">${s.desc}</div>
               <div class="text-xs text-gray-400">${cat.label} · quedan ${s.remaining} cuota${s.remaining === 1 ? '' : 's'} · fin ${MONTH_NAMES[parseInt(em)-1].slice(0,3)} ${ey}</div>
@@ -1765,7 +1714,7 @@
         const cat = CATEGORIES[e.cat];
         const [,m,d] = e.date.split('-');
         return `<div class="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition">
-          <div class="w-9 h-9 rounded-lg cat-chip flex items-center justify-center text-base" style="--c:${cat.color}">${cat.icon}</div>
+          ${icoCat(cat, 'w-10 h-10')}
           <div class="flex-1 min-w-0"><div class="text-sm font-medium text-gray-800 truncate">${e.desc}</div><div class="text-xs text-gray-400">${cat.label} · ${parseInt(d)} ${mn[parseInt(m)]}</div></div>
           <span class="num text-sm font-semibold text-gray-700">−${fmt(e.amount)} €</span>
         </div>`;
@@ -1844,7 +1793,7 @@
       document.getElementById('iconMoon').classList.toggle('hidden', isDark);
       document.getElementById('iconSun').classList.toggle('hidden', !isDark);
       document.getElementById('darkLabel').textContent = isDark ? 'Modo claro' : 'Modo oscuro';
-      if (donutChartInst) renderAll(currentMonth); // las gráficas leen los colores del tema al pintarse
+      if (trendChartInst) renderAll(currentMonth); // las gráficas leen los colores del tema al pintarse
     }
     function toggleDark() {
       const isDark = !document.documentElement.classList.contains('dark');
@@ -2229,7 +2178,7 @@ new Chart(document.getElementById('chart'), {
     function renderSavings() {
       const total = savings.reduce((s, x) => s + x.amount, 0);
       document.getElementById('savingsTotal').textContent = `${fmt(total)} €`;
-      document.getElementById('savingsTotal').className = `text-4xl font-bold ${total < 0 ? 'text-red-400' : 'text-gray-900'}`;
+      document.getElementById('savingsTotal').className = `num cifra-grande mt-1 ${total < 0 ? 'text-red-400' : ''}`;
 
       document.getElementById('savingsCount').textContent = savings.length ? `${savings.length} movimientos` : '';
       const list = document.getElementById('savingsList');

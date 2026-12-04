@@ -13,27 +13,34 @@ Todo está en **un único `index.html`** (HTML + `<script>` en línea), sin npm 
 
 - **Tailwind** por CDN (`cdn.tailwindcss.com`)
 - **Supabase JS v2** por CDN: auth + base de datos (cliente `db`, clave anon en el propio HTML)
-- **Chart.js 4.4.0**: donut por categoría, tendencia y gasto diario
+- **Chart.js 4.4.0**: tendencia y gasto diario (y la gráfica del informe PDF)
 - **SheetJS (xlsx 0.18.5)**: exportar a Excel
 
 Hay **dos** `<script>` de Chart.js y los dos hacen falta: el de la línea ~9 es para la página y
 el de dentro de `exportPDF()` (escapado como `<\/script>`) va en la ventana nueva que genera el
 informe PDF. No es un duplicado.
 
-## Estilo visual: «Enterprise» (claro + oscuro)
+## Estilo visual: «banca» (claro + oscuro)
 
-- Inspirado en la skill Enterprise de typeui.sh (no instalada; aplicado a mano). El estilo
-  anterior (fondo crema `#f0ebe3`, botones negros) está guardado en la rama git **`estilo-clasico`**.
+- Inspirado en apps de banca (referencia del usuario: la app de su banco), sin copiar marca ni logo:
+  fondo gris claro, tarjetas blancas de 20px de radio sin bordes ni sombras, texto negro, cifras
+  grandes en negrita, iconos de línea en **círculos negros con acento verde**, enlaces azules
+  subrayados («Ver todas», «Mostrar más»), botones principales negros en píldora. Nada de emojis
+  en pantalla, mayúsculas espaciadas, degradados ni arcoíris de colores.
+- El primer estilo (fondo crema `#f0ebe3`, botones negros) está en la rama git **`estilo-clasico`**.
 - **Todo el color sale de tokens CSS** en el `<style>` del `<head>`: `:root` (claro) y `html.dark`
-  (oscuro): `--bg`, `--panel`, `--panel-solido`, `--panel-2`, `--campo`, `--linea(-fuerte)`, `--t1`,
-  `--t2`, `--suave`, `--tenue`, `--primario` (`#0c5cab`), `--primario-claro`, `--area`, `--barra`.
+  (oscuro): `--bg`, `--panel`, `--panel-2`, `--campo`, `--linea(-fuerte)`, `--t1`, `--t2`, `--suave`,
+  `--tenue`, `--tinta` (botones), `--circulo` / `--acento` (iconos), `--enlace`, `--rojo`,
+  `--graf-linea`, `--graf-area`, `--graf-barra`.
+- Fuente del sistema (San Francisco en iPhone); cifras con `font-variant-numeric: tabular-nums`
+  (clase `.num`). `fmt()` pone siempre punto de miles (`1.684,56`).
+- Iconos de categoría: `ICONOS_CAT` (SVG de línea) + `icoCat(cat)`; el `icon` emoji de
+  `CATEGORIES` solo se usa en el informe PDF y en el desplegable de categoría.
 - El HTML sigue usando clases de Tailwind de gris/blanco (`bg-white`, `text-gray-800`,
   `border-gray-200`, `bg-gray-900`…); la hoja las **reasigna a los tokens** con selectores
   prefijados con `html` (más específicos que Tailwind, sin `!important`). Al añadir HTML nuevo,
   usar esas mismas clases y se adaptará solo a los dos temas.
-- Tipografía: **IBM Plex Sans**; cifras en **IBM Plex Mono** (clase `.num` o por id en el resumen).
-- Categorías: `.cat-card` (franja de su color a la izquierda) y `.cat-chip` (icono con tinte),
-  ambos leen `--c` (el `color` de `CATEGORIES`) en `style`.
+- Gráficas monocromas (línea negra/blanca; barras grises con el día de hoy en `--acento`).
 - Gráficas: leen los colores con `colorTema('--token')` al pintarse; `applyDark()` llama a
   `renderAll()` para repintarlas al cambiar de tema.
 - Tema inicial: preferencia guardada (`localStorage gastos_dark`) o, si no hay, la del sistema;
@@ -64,13 +71,14 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   las series recurrentes se pueden cancelar desde un mes en adelante.
 - **Cabecera**: marca · pestañas **Gastos / Ahorro** (`showGastosView` / `showSavingsView`,
   `marcarPestana`) · selector de mes `‹ Mes Año ›` (`cambiarMes`, `irAMesActual`; el punto azul
-  indica que no estás en el mes actual) · menú ☰ (`#appMenu`: presupuesto, cuotas fijas,
+  indica que no estás en el mes actual) · menú del icono de usuario (`#appMenu`: presupuesto, cuotas fijas,
   recurrentes, exportar, ajustes, modo oscuro, cerrar sesión).
 - Vista Gastos dividida en 4 secciones con **menú inferior** fijo (`#navInferior`, `irSeccion()`;
-  solo se ve en Gastos) y un botón central **＋** para añadir gasto:
-  - `#sec-resumen`: donut y cifras del mes, «Dónde se va» (top 4 categorías) y «Últimos gastos» (5)
+  solo se ve en Gastos) con un botón **Añadir** en el centro:
+  - `#sec-resumen`: cifra del mes con barra de presupuesto, accesos rápidos en círculos, «En qué
+    gastas» (top 4 categorías) y «Últimos movimientos» (3)
     → `renderResumen()`.
-  - `#sec-categorias`: rejilla solo con las categorías con gasto, de mayor a menor; la barra es el
+  - `#sec-categorias`: lista solo con las categorías con gasto, de mayor a menor; la barra es el
     % que se lleva del **presupuesto total del mes** (o del gasto total si no hay presupuesto); el
     `budget` de `CATEGORIES` no se usa ahí; «Ver todas» muestra las vacías.
   - `#sec-movimientos`: buscador + periodo y lista **agrupada por día** con total diario
