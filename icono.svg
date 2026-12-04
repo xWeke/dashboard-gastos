@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Anillo en porciones: tramo blanco (66 %) y tramo verde (26 %) con huecos. Circunferencia 2π·24 = 150,80 -->
+  <rect width="100" height="100" rx="23" fill="#111"/>
+  <circle cx="50" cy="50" r="24" fill="none" stroke="#f5f5f7" stroke-width="12" stroke-dasharray="99.53 51.27" transform="rotate(-90 50 50)"/>
+  <circle cx="50" cy="50" r="24" fill="none" stroke="#19c58c" stroke-width="12" stroke-dasharray="39.21 111.59" stroke-dashoffset="-105.56" transform="rotate(-90 50 50)"/>
+</svg>

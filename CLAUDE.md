@@ -28,6 +28,11 @@ informe PDF. No es un duplicado.
   subrayados («Ver todas», «Mostrar más»), botones principales negros en píldora. Nada de emojis
   en pantalla, mayúsculas espaciadas, degradados ni arcoíris de colores.
 - El primer estilo (fondo crema `#f0ebe3`, botones negros) está en la rama git **`estilo-clasico`**.
+- **Logo**: anillo en porciones (blanco + verde) sobre negro → `icono.svg` (login y favicon) y
+  `apple-touch-icon.png` (180×180, cuadrado: iOS redondea las esquinas; nombre en la pantalla de
+  inicio: «Gastos»). Si se cambia el SVG, regenerar el PNG (p. ej. con sharp) y no usar
+  `pathLength` en el SVG: los conversores a PNG lo ignoran. Las propuestas descartadas están en
+  `maquetas/logos*.html` (fuera del repo).
 - **Todo el color sale de tokens CSS** en el `<style>` del `<head>`: `:root` (claro) y `html.dark`
   (oscuro): `--bg`, `--panel`, `--panel-2`, `--campo`, `--linea(-fuerte)`, `--t1`, `--t2`, `--suave`,
   `--tenue`, `--tinta` (botones), `--circulo` / `--acento` (iconos), `--enlace`, `--rojo`,
