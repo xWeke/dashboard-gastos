@@ -109,8 +109,11 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
 - **Importar extracto** (menú → `openImportModal`): PDF de movimientos de CaixaBank / imagin
   (filas «Concepto  dd/mm/aaaa  -1,25€  Saldo€»). Se lee en el navegador con **pdf.js 3.11.174**
   (cdnjs, se carga al usarlo) agrupando el texto por líneas (`lineasDelPdf` + `RE_MOVIMIENTO`).
-  Solo entran los **cargos**; los ingresos se ignoran, salvo para desmarcar como «Devuelto» un
-  cargo con el mismo concepto e importe. Los cargos repetidos (mismo día, concepto e importe) se
+  Un ingreso con el mismo concepto e importe que un cargo lo anula («Devuelto», no se ofrece como
+  ingreso). El resto de **ingresos** salen en su propia sección, desmarcados, con dos destinos:
+  **Sumar al presupuesto** (suma al `budget` de su mes; se recuerda en `localStorage
+  gastos_ingresos_importados` para avisar «Ya lo tienes») o **Sacado del ahorro** (retirada negativa
+  en `savings`). El destino elegido por concepto se recuerda en `gastos_tipo_ingreso`. Los cargos repetidos (mismo día, concepto e importe) se
   agrupan en uno «Concepto (×N)» con nota «N cargos de X €». Se desmarcan también los que coinciden en fecha e importe
   con un gasto existente («Ya lo tienes»). Categoría propuesta: la que el usuario eligió antes para
   ese concepto (`localStorage gastos_cat_concepto`) o las reglas `REGLAS_CAT`; si no, «Otras».

@@ -110,6 +110,7 @@
     .imp-aviso { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--panel-2); color: var(--t2); }
     .imp-pie { position: sticky; bottom: -24px; margin: 4px -24px -24px; padding: 12px 24px max(14px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--linea); }
     .imp-importe { font-size: 15px; font-weight: 600; color: var(--t1); white-space: nowrap; margin-top: 6px; }
+    .imp-importe.ingreso { color: var(--acento); }
     html.dark .bg-emerald-50 { background-color: rgba(47, 224, 164, .12); }
     html.dark .bg-red-50 { background-color: rgba(255, 99, 105, .12); }
 
@@ -750,6 +751,11 @@
           <button type="button" class="enlace-sec" onclick="impMarcarTodos(false)">Desmarcar todos</button>
         </div>
         <div id="impLista" class="divide-y divide-gray-100"></div>
+        <div id="impIngresos" class="hidden">
+          <h4 class="text-[17px] font-semibold text-gray-900 mt-6">Ingresos</h4>
+          <p class="text-[12px] text-gray-500 mt-1 mb-1">Marca los que quieras contar. <b>Sumar al presupuesto</b> aumenta lo que tienes para gastar ese mes (la nómina normalmente ya está en el presupuesto). <b>Sacado del ahorro</b> lo resta de tu ahorro. Si un cargo es dinero que <b>metes</b> en el ahorro, ponle la categoría Ahorro.</p>
+          <div id="impListaIng" class="divide-y divide-gray-100"></div>
+        </div>
         <div class="imp-pie">
           <button id="impBtn" onclick="importarSeleccionados()" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Añadir</button>
           <button type="button" onclick="impReiniciar()" class="w-full text-[13px] text-gray-500 mt-1 py-1.5">Elegir otro archivo</button>
@@ -2646,6 +2652,19 @@ window.generarPDF = async function () {
       }));
     }
 
+    // Ingresos: 'presupuesto' suma al presupuesto del mes; 'ahorro' crea una retirada en savings.
+    const CLAVE_TIPO_INGRESO = 'gastos_tipo_ingreso';            // tipo elegido para cada concepto
+    const CLAVE_INGRESOS_HECHOS = 'gastos_ingresos_importados';  // ingresos ya sumados al presupuesto
+    let impIngs = [];
+    function leerLS(clave, porDefecto) { try { return JSON.parse(localStorage.getItem(clave)) ?? porDefecto; } catch { return porDefecto; } }
+    function guardarLS(clave, valor) { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch {} }
+    const claveIngreso = x => `${x.date}|${x.amount}|${normalizar(x.concepto).trim()}`;
+    function ingresoYaEsta(x) {
+      return x.tipo === 'ahorro'
+        ? savings.some(s => s.date === x.date && Math.abs(Number(s.amount) + x.amount) < 0.005)
+        : leerLS(CLAVE_INGRESOS_HECHOS, []).includes(claveIngreso(x));
+    }
+
     function openImportModal() {
       impReiniciar();
       const m = document.getElementById('importModal');
@@ -2654,11 +2673,11 @@ window.generarPDF = async function () {
     function closeImportModal() {
       const m = document.getElementById('importModal');
       m.classList.add('hidden'); m.classList.remove('flex');
-      impMovs = [];
+      impMovs = []; impIngs = [];
     }
     document.getElementById('importModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeImportModal(); });
     function impReiniciar() {
-      impMovs = [];
+      impMovs = []; impIngs = [];
       document.getElementById('impArchivo').value = '';
       document.getElementById('impEstado').textContent = '';
       document.getElementById('impPaso1').classList.remove('hidden');
@@ -2677,16 +2696,13 @@ window.generarPDF = async function () {
         estado.textContent = err?.message === 'pdfjs' ? 'No se pudo cargar el lector de PDF. Revisa la conexión.' : 'No se pudo leer el PDF.';
         return;
       }
-      const ingresos = movs.filter(m => m.importe > 0);
+      if (!movs.length) { estado.textContent = 'No he encontrado movimientos en este PDF. ¿Es un extracto de CaixaBank / imagin?'; return; }
+      const ingresos = movs.filter(m => m.importe > 0).map(m => ({ ...m, amount: Math.round(m.importe * 100) / 100 }));
       const gastos = movs.filter(m => m.importe < 0).map(m => ({ ...m, amount: Math.round(-m.importe * 100) / 100 }));
-      if (!gastos.length) {
-        estado.textContent = movs.length ? 'El extracto solo tiene ingresos: no hay gastos que añadir.' : 'No he encontrado movimientos en este PDF. ¿Es un extracto de CaixaBank / imagin?';
-        return;
-      }
-      // Cargos devueltos: un ingreso con el mismo concepto e importe anula un cargo
+      // Cargos devueltos: un ingreso con el mismo concepto e importe anula un cargo (y no se ofrece como ingreso)
       ingresos.forEach(i => {
-        const g = gastos.find(g => !g.devuelto && Math.abs(g.amount - i.importe) < 0.005 && normalizar(g.concepto) === normalizar(i.concepto));
-        if (g) g.devuelto = true;
+        const g = gastos.find(g => !g.devuelto && Math.abs(g.amount - i.amount) < 0.005 && normalizar(g.concepto) === normalizar(i.concepto));
+        if (g) { g.devuelto = true; i.devolucion = true; }
       });
       // Cargos repetidos (mismo día, concepto e importe) → un solo gasto «Concepto (×N)»
       for (let i = 0; i < gastos.length; i++) {
@@ -2707,41 +2723,57 @@ window.generarPDF = async function () {
       });
       impMovs = gastos.map(g => ({ ...g, desc: conceptoBonito(g.concepto) + (g.veces ? ` (×${g.veces})` : ''),
         note: g.veces ? `${g.veces} cargos de ${fmt(g.unidad)} €` : '', cat: categoriaPara(g.concepto), ok: !g.devuelto && !g.existe }));
-      impMovs.ingresos = ingresos.length;
+      const tipos = leerLS(CLAVE_TIPO_INGRESO, {});
+      impIngs = ingresos.filter(i => !i.devolucion).map(i => ({ ...i, desc: conceptoBonito(i.concepto), tipo: tipos[normalizar(i.concepto).trim()] || 'presupuesto', ok: false }));
       pintarImportacion();
       document.getElementById('impPaso1').classList.add('hidden');
       document.getElementById('impPaso2').classList.remove('hidden');
     }
 
-    function pintarImportacion() {
-      const opciones = Object.entries(CATEGORIES).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join('');
-      document.getElementById('impLista').innerHTML = impMovs.map((g, i) => {
-        const [, m, d] = g.date.split('-');
-        const aviso = g.existe ? '<span class="imp-aviso">Ya lo tienes</span>' : g.devuelto ? '<span class="imp-aviso">Devuelto</span>' : '';
-        return `<div class="imp-fila${g.ok ? '' : ' apagada'}" data-i="${i}">
-          <input type="checkbox" ${g.ok ? 'checked' : ''} aria-label="Añadir ${esc(g.desc)}" onchange="impCambia(${i}, 'ok', this.checked)">
+    function filaImportacion(x, k, esIngreso) {
+      const [, m, d] = x.date.split('-');
+      const yaEsta = esIngreso ? ingresoYaEsta(x) : x.existe;
+      const aviso = yaEsta ? '<span class="imp-aviso">Ya lo tienes</span>' : x.devuelto ? '<span class="imp-aviso">Devuelto</span>' : '';
+      const selector = esIngreso
+        ? `<select aria-label="Qué hacer con el ingreso" onchange="impCambia('${k}', 'tipo', this.value)">
+             <option value="presupuesto"${x.tipo === 'presupuesto' ? ' selected' : ''}>Sumar al presupuesto</option>
+             <option value="ahorro"${x.tipo === 'ahorro' ? ' selected' : ''}>Sacado del ahorro</option></select>`
+        : `<select aria-label="Categoría" onchange="impCambia('${k}', 'cat', this.value)">${Object.entries(CATEGORIES).map(([c, v]) =>
+             `<option value="${c}"${c === x.cat ? ' selected' : ''}>${v.label}</option>`).join('')}</select>`;
+      return `<div class="imp-fila${x.ok ? '' : ' apagada'}" data-k="${k}">
+          <input type="checkbox" ${x.ok ? 'checked' : ''} aria-label="Añadir ${esc(x.desc)}" onchange="impCambia('${k}', 'ok', this.checked)">
           <div class="imp-cuerpo flex-1 min-w-0">
-            <input class="imp-desc" value="${esc(g.desc)}" aria-label="Descripción" onchange="impCambia(${i}, 'desc', this.value)">
-            <div class="imp-meta"><span class="num">${d}/${m}${g.veces ? ` · ${g.veces} cargos` : ''}</span>
-              <select aria-label="Categoría" onchange="impCambia(${i}, 'cat', this.value)">${opciones.replace(`value="${g.cat}"`, `value="${g.cat}" selected`)}</select>${aviso}</div>
+            <input class="imp-desc" value="${esc(x.desc)}" aria-label="Descripción" onchange="impCambia('${k}', 'desc', this.value)">
+            <div class="imp-meta"><span class="num">${d}/${m}${x.veces ? ` · ${x.veces} cargos` : ''}</span>${selector}${aviso}</div>
           </div>
-          <span class="imp-importe num">-${fmt(g.amount)} €</span>
+          <span class="imp-importe num${esIngreso ? ' ingreso' : ''}">${esIngreso ? '+' : '-'}${fmt(x.amount)} €</span>
         </div>`;
-      }).join('');
+    }
+    function pintarImportacion() {
+      document.getElementById('impLista').innerHTML = impMovs.map((g, i) => filaImportacion(g, 'g' + i, false)).join('')
+        || '<p class="text-[13px] text-gray-500 py-3">No hay gastos en este extracto.</p>';
+      document.getElementById('impIngresos').classList.toggle('hidden', !impIngs.length);
+      document.getElementById('impListaIng').innerHTML = impIngs.map((x, i) => filaImportacion(x, 'i' + i, true)).join('');
       pintarResumenImportacion();
     }
     function pintarResumenImportacion() {
-      const sel = impMovs.filter(g => g.ok);
-      const total = sel.reduce((s, g) => s + g.amount, 0);
-      const ign = impMovs.ingresos ? ` · ${impMovs.ingresos} ingreso${impMovs.ingresos === 1 ? '' : 's'} ignorado${impMovs.ingresos === 1 ? '' : 's'}` : '';
-      document.getElementById('impResumen').textContent = `${impMovs.length} gasto${impMovs.length === 1 ? '' : 's'} en el extracto${ign}. Revisa la categoría de cada uno.`;
+      const selG = impMovs.filter(g => g.ok), selI = impIngs.filter(x => x.ok);
+      const plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
+      document.getElementById('impResumen').textContent =
+        `${plural(impMovs.length, 'gasto')} y ${plural(impIngs.length, 'ingreso')} en el extracto. Revisa la categoría de cada gasto.`;
+      const partes = [];
+      if (selG.length) partes.push(`${plural(selG.length, 'gasto')} · ${fmt(selG.reduce((s, g) => s + g.amount, 0))} €`);
+      if (selI.length) partes.push(plural(selI.length, 'ingreso'));
       const btn = document.getElementById('impBtn');
-      btn.disabled = !sel.length;
-      btn.textContent = sel.length ? `Añadir ${sel.length} gasto${sel.length === 1 ? '' : 's'} · ${fmt(total)} €` : 'Marca algún gasto';
+      btn.disabled = !partes.length;
+      btn.textContent = partes.length ? `Añadir ${partes.join(' y ')}` : 'Marca algún movimiento';
     }
-    function impCambia(i, campo, valor) {
-      impMovs[i][campo] = campo === 'desc' ? valor.trim() || impMovs[i].desc : valor;
-      if (campo === 'ok') document.querySelector(`.imp-fila[data-i="${i}"]`).classList.toggle('apagada', !valor);
+    function impCambia(k, campo, valor) {
+      const lista = k[0] === 'g' ? impMovs : impIngs, x = lista[Number(k.slice(1))];
+      x[campo] = campo === 'desc' ? valor.trim() || x.desc : valor;
+      const fila = document.querySelector(`.imp-fila[data-k="${k}"]`);
+      if (campo === 'ok') fila.classList.toggle('apagada', !valor);
+      if (campo === 'tipo') fila.outerHTML = filaImportacion(x, k, true);   // el aviso «Ya lo tienes» depende del tipo
       pintarResumenImportacion();
     }
     function impMarcarTodos(marcar) {
@@ -2754,31 +2786,59 @@ window.generarPDF = async function () {
     }
 
     async function importarSeleccionados() {
-      const sel = impMovs.filter(g => g.ok);
-      if (!sel.length) return;
+      const selG = impMovs.filter(g => g.ok), selI = impIngs.filter(x => x.ok);
+      if (!selG.length && !selI.length) return;
       const btn = document.getElementById('impBtn');
       btn.disabled = true; btn.textContent = 'Añadiendo…';
-      const nuevos = sel.map(g => ({ id: crypto.randomUUID(), desc: g.desc, amount: g.amount, cat: g.cat, date: g.date, note: g.note || '' }));
       try {
-        await dbInsertExpenses(nuevos);
-        expenses.push(...nuevos);
-        // Los de categoría Ahorro llevan su movimiento de ahorro vinculado, como al añadirlos a mano
-        for (const e of nuevos.filter(e => e.cat === 'ahorro')) {
-          const saving = { id: crypto.randomUUID(), amount: e.amount, date: e.date, note: e.desc, expense_id: e.id };
-          await dbInsertSaving(saving);
-          savings.unshift(saving);
+        // 1) Gastos
+        const nuevos = selG.map(g => ({ id: crypto.randomUUID(), desc: g.desc, amount: g.amount, cat: g.cat, date: g.date, note: g.note || '' }));
+        if (nuevos.length) {
+          await dbInsertExpenses(nuevos);
+          expenses.push(...nuevos);
+          expenses.sort((a, b) => b.date.localeCompare(a.date));
+          // Los de categoría Ahorro llevan su movimiento de ahorro vinculado, como al añadirlos a mano
+          for (const e of nuevos.filter(e => e.cat === 'ahorro')) {
+            const saving = { id: crypto.randomUUID(), amount: e.amount, date: e.date, note: e.desc, expense_id: e.id };
+            await dbInsertSaving(saving);
+            savings.unshift(saving);
+          }
+          const aprendidas = catsAprendidas();
+          selG.forEach(g => { aprendidas[normalizar(g.concepto).trim()] = g.cat; });
+          guardarLS(CLAVE_CAT_CONCEPTO, aprendidas);
         }
-        // Recordar la categoría elegida para cada concepto (la próxima vez se propone sola)
-        const aprendidas = catsAprendidas();
-        sel.forEach(g => { aprendidas[normalizar(g.concepto).trim()] = g.cat; });
-        try { localStorage.setItem(CLAVE_CAT_CONCEPTO, JSON.stringify(aprendidas)); } catch {}
-        expenses.sort((a, b) => b.date.localeCompare(a.date));
+        // 2) Ingresos sacados del ahorro → retirada (resta del ahorro)
+        for (const x of selI.filter(x => x.tipo === 'ahorro')) {
+          const retirada = { id: crypto.randomUUID(), amount: -x.amount, date: x.date, note: x.desc };
+          await dbInsertSaving(retirada);
+          savings.unshift(retirada);
+        }
+        // 3) Ingresos al presupuesto → se suman al presupuesto de su mes
+        const porMes = {};
+        selI.filter(x => x.tipo === 'presupuesto').forEach(x => { const m = x.date.slice(0, 7); porMes[m] = (porMes[m] || 0) + x.amount; });
+        for (const [mes, suma] of Object.entries(porMes)) {
+          const actual = mes === currentMonth ? BUDGET_TOTAL : await dbLoadBudget(mes);
+          const nuevo = Math.round((Number(actual || 0) + suma) * 100) / 100;
+          await dbSaveBudget(mes, nuevo);
+          if (mes === currentMonth) { BUDGET_TOTAL = nuevo; updateBudgetBtn(); }
+        }
+        if (selI.length) {
+          guardarLS(CLAVE_INGRESOS_HECHOS, [...leerLS(CLAVE_INGRESOS_HECHOS, []),
+            ...selI.filter(x => x.tipo === 'presupuesto').map(claveIngreso)].slice(-500));
+          const tipos = leerLS(CLAVE_TIPO_INGRESO, {});
+          selI.forEach(x => { tipos[normalizar(x.concepto).trim()] = x.tipo; });
+          guardarLS(CLAVE_TIPO_INGRESO, tipos);
+        }
         closeImportModal();
         renderAll(currentMonth);
-        showToast(`${nuevos.length} gasto${nuevos.length === 1 ? '' : 's'} añadido${nuevos.length === 1 ? '' : 's'}`);
+        renderSavings();
+        const partes = [];
+        if (nuevos.length) partes.push(`${nuevos.length} gasto${nuevos.length === 1 ? '' : 's'}`);
+        if (selI.length) partes.push(`${selI.length} ingreso${selI.length === 1 ? '' : 's'}`);
+        showToast(`Añadido: ${partes.join(' y ')}`);
       } catch (err) {
         console.error(err);
-        showToast('Error al importar los gastos', true);
+        showToast('Error al importar el extracto', true);
         pintarResumenImportacion();
       }
     }
