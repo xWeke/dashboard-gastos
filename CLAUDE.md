@@ -150,6 +150,12 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   `procesarVueltaBanco` tras el login (la URL `?code&state` se captura y limpia **antes** de
   `createClient` en `vueltaBanco`), `traerMovimientosBanco` → `prepararImportacion(…, 'banco')`.
   «Desde» por defecto: último sync − 5 días o el día 1 del mes.
+- **Saldo real** (acción `saldo`: `/accounts/{uid}/balances`, prefiere ITAV/CLAV, suma las cuentas y lo guarda en
+  `bank_links.balance` / `balance_at`): fila «En imagin» bajo «Te quedan» (`#saldoBanco`, `pintarSaldoBanco`)
+  con «Actualizado …» y, en el mes actual, la diferencia con «Te quedan» (`disponibleMes`). Al entrar
+  (`actualizarSaldoBanco`) usa el guardado vía `estado` y solo lo pide al banco si tiene más de 3 h; ↻ lo
+  fuerza; también se refresca tras «Traer». Todas las llamadas llevan `Psu-Ip-Address` / `Psu-User-Agent`
+  (petición con el usuario delante: no gasta el cupo de ~4 consultas en segundo plano).
 - URL de vuelta registrada en Enable Banking: `https://xweke.github.io/dashboard-gastos/`.
 - El permiso del banco caduca (90-180 días): la función responde `codigo: 'caducado'` y el bloque
   ofrece «Renovar». El banco limita las consultas sin el usuario delante (~4/día).

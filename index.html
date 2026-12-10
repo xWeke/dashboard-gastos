@@ -155,6 +155,14 @@
     .imp-pie { position: sticky; bottom: -24px; margin: 4px -24px -24px; padding: 12px 24px max(14px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--linea); }
     .imp-importe { font-size: 15px; font-weight: 600; color: var(--t1); white-space: nowrap; margin-top: 6px; }
     .imp-importe.ingreso { color: var(--acento); }
+    .saldo-banco { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linea); }
+    .saldo-banco[hidden] { display: none; }
+    .saldo-nota { font-size: 12px; color: var(--tenue); margin-top: 2px; }
+    .saldo-recargar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--suave); }
+    .saldo-recargar:hover { background: var(--panel-2); color: var(--t1); }
+    .saldo-recargar svg { width: 16px; height: 16px; }
+    .saldo-recargar.girando svg { animation: girar .9s linear infinite; }
+    @keyframes girar { to { transform: rotate(360deg); } }
     .imp-banco { padding: 16px; border: 1px solid var(--linea-fuerte); border-radius: 18px; background: var(--panel-2); }
     .imp-banco .ico { width: 40px; height: 40px; border-radius: 50%; background: var(--circulo); color: var(--acento); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .imp-banco .ico svg { width: 20px; height: 20px; }
@@ -557,6 +565,19 @@
           <div class="min-w-0"><div class="dato-et">Te quedan</div><div id="summaryAvailable" class="num dato">—</div></div>
           <div class="min-w-0"><div class="dato-et">Al día</div><div id="summaryDaily" class="num dato">—</div></div>
           <div class="min-w-0"><div id="summaryVsPrevLabel" class="dato-et">Mes anterior</div><div id="summaryVsPrev" class="num dato">—</div></div>
+        </div>
+        <!-- Saldo real del banco (si está conectado) -->
+        <div id="saldoBanco" class="saldo-banco" hidden>
+          <div class="min-w-0">
+            <div id="saldoBancoEt" class="dato-et">En el banco</div>
+            <div id="saldoBancoNota" class="saldo-nota"></div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <span id="saldoBancoImporte" class="num dato"></span>
+            <button id="saldoBancoBtn" type="button" class="saldo-recargar" onclick="actualizarSaldoBanco({ forzar: true })" aria-label="Actualizar el saldo del banco">
+              <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1089,6 +1110,8 @@
       history.replaceState(null, '', location.pathname + location.hash);
       return { code: p.get('code'), state: p.get('state'), error: p.get('error_description') || p.get('error') };
     })();
+    let saldoBanco = null;     // { saldo, saldo_at, banco } — saldo real de la cuenta conectada
+    let disponibleMes = null;  // «Te quedan» del mes actual, para compararlo con el saldo
     const { createClient } = supabase;
     const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -1337,13 +1360,14 @@
           `${DAY_NAMES[_now.getDay()]} ${_now.getDate()} ${MONTH_NAMES[_now.getMonth()].toLowerCase()}`;
         await loadData();
         if (vueltaBanco) procesarVueltaBanco();
+        else actualizarSaldoBanco({});
       } else {
         clearTimeout(inactivityTimer);
         showLoginScreen(true);
         showLoginForm();
         setLoginLoading(false);                            // el botón se quedó en «Cargando...» del último login
         document.getElementById('auth-password').value = ''; // no dejar la contraseña escrita tras cerrar sesión
-        expenses = []; BUDGET_TOTAL = 0; savings = [];
+        expenses = []; BUDGET_TOTAL = 0; savings = []; saldoBanco = null;
         showGastosView();
         renderAll(currentMonth);
       }
@@ -2022,6 +2046,8 @@
         dailyEl.textContent = '—';
         dailyEl.classList.remove('text-red-400');
       }
+      disponibleMes = hasBudget && isCurrentMonth ? available : null;   // para compararlo con el saldo del banco
+      pintarSaldoBanco();
 
       document.getElementById('summaryVsPrevLabel').textContent = `vs ${MONTH_NAMES[parseInt(prevMonth.split('-')[1]) - 1].toLowerCase()}`;
       const vsEl = document.getElementById('summaryVsPrev');
@@ -3289,6 +3315,7 @@ window.generarPDF = async function () {
         return;
       }
       if (estado.conectado) {
+        if (estado.saldo != null) { saldoBanco = { saldo: Number(estado.saldo), saldo_at: estado.saldo_at, banco: estado.banco }; pintarSaldoBanco(); }
         const cuentas = (estado.cuentas || []).join(', ');
         txt.textContent = `Conectado${cuentas ? ' · ' + cuentas : ''}${estado.valido_hasta ? ' · permiso hasta el ' + fechaCorta(estado.valido_hasta) : ''}`;
         traer.classList.remove('hidden');
@@ -3360,6 +3387,7 @@ window.generarPDF = async function () {
         if (!movimientos?.length) { estado.textContent = `No hay movimientos desde el ${fechaCorta(desde)}.`; return; }
         estado.textContent = '';
         prepararImportacion(movimientos.map(m => ({ concepto: m.concepto, date: m.date, importe: Number(m.importe) })), 'banco');
+        actualizarSaldoBanco({ forzar: true, silencioso: true });
       } catch (err) {
         console.error(err);
         if (err.codigo === 'caducado' || err.codigo === 'sin_conexion') { estado.textContent = ''; pintarBanco({ caducado: true }); }
@@ -3369,8 +3397,62 @@ window.generarPDF = async function () {
 
     async function desconectarBanco() {
       if (!confirm(`¿Desconectar ${bancoNombre}? Dejarás de poder traer movimientos hasta que vuelvas a conectarlo.`)) return;
-      try { await llamarBanco('desconectar'); pintarBanco({ conectado: false }); showToast('Banco desconectado'); }
+      try { await llamarBanco('desconectar'); saldoBanco = null; pintarSaldoBanco(); pintarBanco({ conectado: false }); showToast('Banco desconectado'); }
       catch (err) { console.error(err); showToast('No se pudo desconectar', true); }
+    }
+
+    // Saldo real junto a «Te quedan». Al entrar se usa el guardado (sin llamar al banco) y solo se
+    // vuelve a pedir si tiene más de 3 h; el botón ↻ lo pide siempre.
+    const SALDO_CADUCA_MS = 3 * 3600e3;
+    function haceCuanto(iso) {
+      const min = Math.round((Date.now() - new Date(iso)) / 60000);
+      if (min < 1) return 'ahora mismo';
+      if (min < 60) return `hace ${min} min`;
+      const d = new Date(iso), hoy = new Date();
+      const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      if (d.toDateString() === hoy.toDateString()) return `hoy a las ${hora}`;
+      hoy.setDate(hoy.getDate() - 1);
+      if (d.toDateString() === hoy.toDateString()) return `ayer a las ${hora}`;
+      return `el ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    function pintarSaldoBanco() {
+      const caja = document.getElementById('saldoBanco');
+      if (!caja) return;
+      caja.hidden = !saldoBanco || saldoBanco.saldo == null;
+      if (caja.hidden) return;
+      document.getElementById('saldoBancoEt').textContent = `En ${saldoBanco.banco || 'el banco'}`;
+      const imp = document.getElementById('saldoBancoImporte');
+      imp.textContent = `${fmt(saldoBanco.saldo)} €`;
+      imp.classList.toggle('text-red-400', saldoBanco.saldo < 0);
+      const partes = [];
+      if (saldoBanco.saldo_at) partes.push(`Actualizado ${haceCuanto(saldoBanco.saldo_at)}`);
+      if (disponibleMes != null) {
+        const dif = Math.round((disponibleMes - saldoBanco.saldo) * 100) / 100;
+        partes.push(Math.abs(dif) < 0.01 ? 'cuadra con «Te quedan»' : `«Te quedan» marca ${fmt(Math.abs(dif))} € ${dif > 0 ? 'más' : 'menos'}`);
+      }
+      document.getElementById('saldoBancoNota').textContent = partes.join(' · ');
+    }
+    async function actualizarSaldoBanco({ forzar = false, silencioso = false } = {}) {
+      const btn = document.getElementById('saldoBancoBtn');
+      try {
+        if (!forzar) {
+          const e = await llamarBanco('estado');
+          if (!e.conectado) { saldoBanco = null; pintarSaldoBanco(); return; }
+          saldoBanco = { saldo: e.saldo == null ? null : Number(e.saldo), saldo_at: e.saldo_at, banco: e.banco };
+          pintarSaldoBanco();
+          if (e.saldo_at && Date.now() - new Date(e.saldo_at) < SALDO_CADUCA_MS) return;
+        }
+        btn.classList.add('girando');
+        const s = await llamarBanco('saldo');
+        saldoBanco = { ...(saldoBanco || {}), banco: saldoBanco?.banco || bancoNombre, saldo: Number(s.saldo), saldo_at: s.saldo_at };
+        pintarSaldoBanco();
+      } catch (err) {
+        console.warn('Saldo del banco:', err);
+        if (err.codigo === 'caducado' || err.codigo === 'sin_conexion') { saldoBanco = null; pintarSaldoBanco(); }
+        if (forzar && !silencioso) showToast(err.codigo === 'caducado' ? 'El permiso del banco ha caducado: renuévalo en Importar extracto' : 'No se pudo actualizar el saldo', true);
+      } finally {
+        btn.classList.remove('girando');
+      }
     }
 
     // ── AJUSTAR TOTAL AHORRADO ──────────────────────────────────────

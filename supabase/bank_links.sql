@@ -12,3 +12,7 @@ create table if not exists public.bank_links (
 );
 
 alter table public.bank_links enable row level security;
+
+-- Saldo real de la cuenta (último leído del banco), para mostrarlo junto a «Te quedan»
+alter table public.bank_links add column if not exists balance    numeric;
+alter table public.bank_links add column if not exists balance_at timestamptz;
