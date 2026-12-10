@@ -67,7 +67,8 @@ informe PDF. No es un duplicado.
 | `fixed_expenses` | Cuotas fijas mensuales; el gasto del mes se genera solo al cargar si ya ha llegado el día (`generatePendingFixedExpenses`) |
 | `budget` | Presupuesto por mes |
 | `profiles` | Nombre, apellidos y teléfono del usuario (se crea al registrarse; editable en Ajustes) |
-| `savings` | Movimientos de ahorro (aportación +, retirada −); un gasto de categoría **Ahorro** crea uno vinculado por `expense_id` (y se sincroniza al editar el gasto). Columna `tipo`: `'ajuste'` para los ajustes del total («Ajustar total») y `'externo'` para lo añadido desde la pestaña Ahorro con la casilla sin marcar («Lo aparto de lo que tengo para gastar este mes» al aportar / «Lo paso a la cuenta para gastarlo» al retirar; marcada → `'movimiento'`): suman al total pero **no** al ahorrado del mes ni a «Te quedan» (`cuentaEnMes`). Sí cuentan en el mes: los vinculados a un gasto de categoría Ahorro, las retiradas «para gastarlo» y las «Sacado del ahorro» del importador. Los antiguos sin tipo siguen contando |
+| `savings` | Movimientos de ahorro (aportación +, retirada −); un gasto de categoría **Ahorro** crea uno vinculado por `expense_id` (y se sincroniza al editar el gasto). Columna `tipo`: `'ajuste'` para los ajustes del total («Ajustar total») y `'externo'` para lo añadido desde la pestaña Ahorro con la casilla sin marcar («Lo aparto de lo que tengo para gastar este mes» al aportar / «Lo paso a la cuenta para gastarlo» al retirar; marcada → `'movimiento'`; al **aportar** marcada se crea además un gasto de categoría Ahorro vinculado, como desde «Añadir gasto», y al editar una aportación que cuenta en el mes sin gasto se le crea): suman al total pero **no** al ahorrado del mes ni a «Te quedan» (`cuentaEnMes`). Sí cuentan en el mes: los vinculados a un gasto de categoría Ahorro, las retiradas «para gastarlo» y las «Sacado del ahorro» del importador. Los antiguos sin tipo siguen contando |
+| `incomes` | Ingresos que suman a lo disponible del mes (`amount`, `date`, `description`, `note`); RLS «ingresos propios» ([supabase/incomes.sql](supabase/incomes.sql)). Se añaden desde el menú («Añadir ingreso») o el importador («Sumar al presupuesto»); **no** tocan la cifra de `budget` |
 | `savings_goal` | Objetivo de ahorro, una fila por usuario (`amount`, `name`, `target_month` AAAA-MM); RLS «objetivo propio» ([supabase/savings_goal.sql](supabase/savings_goal.sql)) |
 | `investment_purchases` | Compras de inversión. **La vista de inversiones se quitó** (se rehará); solo queda el borrado en cascada al eliminar un gasto de categoría Inversiones |
 
@@ -95,7 +96,7 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   solo se ve en Gastos) con un botón **Añadir** en el centro:
   - `#sec-resumen`: **gastado** del mes (negro; **sin** los gastos de categoría `ahorro`) y **ahorrado**
     (verde: suma de `savings` del mes, aportaciones − retiradas). Barra de presupuesto en dos tramos
-    (negro gastado + verde ahorrado) con sus % debajo; «Te quedan» = presupuesto − gastado − ahorrado. accesos rápidos en círculos, «En qué
+    (negro gastado + verde ahorrado) con sus % debajo; «Te quedan» = presupuesto **+ ingresos del mes** (`incomes`) − gastado − ahorrado; el disponible (`disponibleDe(m)`) se usa también en la barra, el % de categorías, el ritmo del mes y la línea de presupuesto de «Mes a mes». accesos rápidos en círculos, «En qué
     gastas» (top 4 categorías) y «Últimos movimientos» (3)
     → `renderResumen()`.
   - `#sec-categorias`: lista solo con las categorías con gasto, de mayor a menor; la barra es el
@@ -103,7 +104,9 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
     `budget` de `CATEGORIES` no se usa ahí; «Ver todas» muestra las vacías.
   - `#sec-movimientos`: buscador + periodo y lista **agrupada por día** con total diario
     (`filaMovimiento()` pinta cada fila, también en el resumen). El buscador busca en todos los
-    gastos de cualquier mes (descripción, nota o categoría, sin tildes).
+    gastos de cualquier mes (descripción, nota o categoría, sin tildes). Entre los gastos salen también, en verde y
+    con +, las retiradas del ahorro que pasan al disponible (`esIngresoAhorro`: negativas, sin gasto y que cuentan en
+    el mes) como «Sacado del ahorro» (`filaIngresoAhorro`; tocar = `editarAhorro`); no suman al gastado ni al contador. Igual los ingresos de `incomes` (`filaIngresoPpto`, tocar = `openIngresoModal`, que también sirve para añadirlos a mano).
   - `#sec-graficas` (`renderGraficas(month)`, todo sobre el mes elegido; «gastado» sin la categoría
     Ahorro): **Este mes** → ritmo del mes (acumulado vs ritmo ideal del presupuesto vs mes anterior),
     calendario de calor (HTML, `color-mix` con `--t`), día a día, frente al mes anterior por categoría
@@ -118,14 +121,15 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
     mes actual y cuándo llegarías al ritmo de los 3 últimos meses cerrados, `ritmoAhorro`). Movimientos: tocar uno
     lo edita (`editarAhorro`; los vinculados a un gasto abren el gasto, los ajustes no se editan); borrar uno
     vinculado borra también su gasto (si no, el gasto seguiría restando de «Te quedan»). Notas con `esc()`.
-- Modo oscuro (`applyDark` / `toggleDark`), exportación a **Excel** y **PDF**.
+- Modo oscuro (`applyDark` / `toggleDark`), exportación a **Excel** y **PDF**. Los informes (`datosInforme`) usan el mismo criterio
+  que la app: el total gastado **sin** la categoría Ahorro, y el ahorro aparte (movimientos que cuentan en el mes:
+  apartado +, sacado −, neto) en la hoja «Ahorro» del Excel y la sección «Ahorro» del PDF; los `incomes` del periodo en la hoja/sección «Ingresos».
 - **Importar extracto** (menú → `openImportModal`): PDF de movimientos de CaixaBank / imagin
   (filas «Concepto  dd/mm/aaaa  -1,25€  Saldo€»). Se lee en el navegador con **pdf.js 3.11.174**
   (cdnjs, se carga al usarlo) agrupando el texto por líneas (`lineasDelPdf` + `RE_MOVIMIENTO`).
   Un ingreso con el mismo concepto e importe que un cargo lo anula («Devuelto», no se ofrece como
   ingreso). El resto de **ingresos** salen en su propia sección, desmarcados, con dos destinos:
-  **Sumar al presupuesto** (suma al `budget` de su mes; se recuerda en `localStorage
-  gastos_ingresos_importados` para avisar «Ya lo tienes») o **Sacado del ahorro** (retirada negativa
+  **Sumar al presupuesto** (crea una fila en `incomes`; «Ya lo tienes» si hay un ingreso con la misma fecha e importe —o está en el antiguo `localStorage gastos_ingresos_importados`, de cuando se sumaba al `budget`— y «¿Ya lo tienes?» a ≤3 días) o **Sacado del ahorro** (retirada negativa
   en `savings`). El destino elegido por concepto se recuerda en `gastos_tipo_ingreso`. Los cargos repetidos (mismo día, concepto e importe) se
   agrupan en uno «Concepto (×N)» con nota «N cargos de X €». Se desmarcan también los que coinciden en fecha e importe
   con un gasto existente («Ya lo tienes»). Categoría propuesta: la que el usuario eligió antes para
@@ -134,7 +138,9 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   `dbInsertExpenses` (los de categoría Ahorro crean su movimiento en `savings`).
   Además del «Ya lo tienes» exacto, un gasto con el mismo importe a ≤3 días de otro existente sale
   con el aviso «¿Ya lo tienes? Hay uno igual el dd/mm» (se deja marcado).
-  `prepararImportacion(movs, origen)` es común al PDF y al banco.
+  Si coincide (importe, ≤3 días) con un movimiento de ahorro apuntado a mano (sin gasto, no ajuste) sale
+  «Ya está en tu ahorro (aportación/retirada del dd/mm)»: los cargos se desmarcan (p. ej. el traspaso de una paga
+  extra ya aportada en la pestaña Ahorro; añadirlo duplicaría). `prepararImportacion(movs, origen)` es común al PDF y al banco.
 - **Conexión con el banco** (imagin por defecto; bloque arriba del importador, `#impBanco`): PSD2 de solo lectura vía
   **Enable Banking** (modo «restricted production», gratis para tus propias cuentas). Ver la sección
   «Conexión con el banco».

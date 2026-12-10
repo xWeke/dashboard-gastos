@@ -206,6 +206,13 @@
     html input[type="email"], html input[type="search"], html input[type="password"], html input[type="tel"], html select, html textarea {
       background-color: var(--campo); color: var(--t1); border-color: var(--linea-fuerte); font-size: 16px;
     }
+    /* Safari de iOS da a los campos de fecha un ancho mínimo propio y se salen del contenedor:
+       sin apariencia nativa respetan el ancho; la altura mínima evita que se encojan si están vacíos */
+    html input[type="date"], html input[type="month"] {
+      -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; min-height: 44px; text-align: left;
+    }
+    html input[type="date"]::-webkit-date-and-time-value, html input[type="month"]::-webkit-date-and-time-value { text-align: left; }
+    html .imp-banco input[type="date"] { min-height: 38px; }
     html input:focus, html select:focus, html textarea:focus { outline: none; border-color: var(--t1); box-shadow: none; }
     html input:disabled { opacity: .7; }
     select { appearance: none; background-image: var(--flecha); background-repeat: no-repeat; background-position: right 10px center; }
@@ -510,6 +517,10 @@
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2"/><path stroke-linecap="round" stroke-width="2" d="M12 7v5l3 2"/></svg>
               <span id="budgetBtnLabel">Establecer presupuesto</span>
             </button>
+            <button onclick="openIngresoModal()" class="menu-item">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+              Añadir ingreso
+            </button>
             <button onclick="openFixedModal()" class="menu-item">
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a4 4 0 00-8 0v2M5 9h14l1 11H4L5 9z"/></svg>
               Cuotas fijas
@@ -780,6 +791,39 @@
     </div>
 
   </main>
+
+  <!-- MODAL INGRESO (tabla incomes) -->
+  <div id="ingresoModal" class="fixed inset-0 modal-bg z-50 hidden flex items-end sm:items-center justify-center">
+    <div class="modal-inner bg-white rounded-t-2xl sm:rounded-2xl p-6 w-full sm:max-w-sm shadow-xl">
+      <div class="flex justify-between items-center mb-5">
+        <h3 id="ing-titulo" class="text-base font-semibold text-gray-800">Añadir ingreso</h3>
+        <button onclick="closeIngresoModal()" class="text-gray-400 hover:text-gray-600" aria-label="Cerrar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="ingresoForm" onsubmit="guardarIngreso(event)" class="space-y-4">
+        <div>
+          <label for="ing-desc" class="text-xs font-medium text-gray-500 block mb-1">Concepto</label>
+          <input id="ing-desc" type="text" required maxlength="120" placeholder="Ej: Bizum de Marta, devolución…" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+        </div>
+        <div>
+          <label for="ing-amount" class="text-xs font-medium text-gray-500 block mb-1">Importe (€)</label>
+          <input id="ing-amount" type="number" required min="0.01" step="0.01" placeholder="0,00" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+        </div>
+        <div>
+          <label for="ing-date" class="text-xs font-medium text-gray-500 block mb-1">Fecha</label>
+          <input id="ing-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+        </div>
+        <div>
+          <label for="ing-note" class="text-xs font-medium text-gray-500 block mb-1">Nota (opcional)</label>
+          <input id="ing-note" type="text" placeholder="Añade una nota..." class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+        </div>
+        <p class="text-[12px] text-gray-500 -mt-1">Suma a lo que tienes para gastar ese mes. La nómina normalmente ya está en tu presupuesto; si es dinero que vas a guardar, añádelo en la pestaña Ahorro.</p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Guardar</button>
+        <button id="ing-borrar" type="button" onclick="deleteIngreso(ingresoEditando)" class="hidden w-full text-[13px] text-gray-500 py-1">Eliminar ingreso</button>
+      </form>
+    </div>
+  </div>
 
   <!-- MODAL OBJETIVO DE AHORRO -->
   <div id="objetivoModal" class="fixed inset-0 modal-bg z-50 hidden flex items-end sm:items-center justify-center">
@@ -1153,6 +1197,8 @@
     // no los ajustes del total ni lo añadido directamente en la pestaña Ahorro ('externo').
     const cuentaEnMes = s => s.tipo !== 'ajuste' && s.tipo !== 'externo';
     let objetivoAhorro = null; // objetivo de ahorro (tabla savings_goal)
+    let incomes = [];          // ingresos que suman a lo disponible del mes (tabla incomes)
+    const ingresosDelMes = m => incomes.filter(i => i.date && i.date.startsWith(m)).reduce((t, i) => t + Number(i.amount || 0), 0);
     let saldoBanco = null;     // { saldo, saldo_at, banco } — saldo real de la cuenta conectada
     let disponibleMes = null;  // «Te quedan» del mes actual, para compararlo con el saldo
     const { createClient } = supabase;
@@ -1410,7 +1456,7 @@
         showLoginForm();
         setLoginLoading(false);                            // el botón se quedó en «Cargando...» del último login
         document.getElementById('auth-password').value = ''; // no dejar la contraseña escrita tras cerrar sesión
-        expenses = []; BUDGET_TOTAL = 0; savings = []; saldoBanco = null; objetivoAhorro = null;
+        expenses = []; BUDGET_TOTAL = 0; savings = []; saldoBanco = null; objetivoAhorro = null; incomes = [];
         showGastosView();
         renderAll(currentMonth);
       }
@@ -1494,6 +1540,26 @@
       return data?.amount || 0;
     }
 
+    // ── Ingresos (tabla incomes) ──
+    async function dbLoadIncomes() {
+      const { data, error } = await db.from('incomes').select('*').order('date', { ascending: false }).order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(i => ({ id: i.id, amount: Number(i.amount), date: i.date, desc: i.description || '', note: i.note || '' }));
+    }
+    async function dbInsertIncomes(lista) {
+      const { error } = await db.from('incomes').insert(lista.map(i => ({
+        id: i.id, amount: i.amount, date: i.date, description: i.desc, note: i.note || '', user_id: currentUser.id })));
+      if (error) throw error;
+    }
+    async function dbUpdateIncome(i) {
+      const { error } = await db.from('incomes').update({ amount: i.amount, date: i.date, description: i.desc, note: i.note || '' }).eq('id', i.id);
+      if (error) throw error;
+    }
+    async function dbDeleteIncome(id) {
+      const { error } = await db.from('incomes').delete().eq('id', id);
+      if (error) throw error;
+    }
+
     let fixedExpenses = [];
 
     function hasCurrentMonthExpense(fixedExpenseId) {
@@ -1531,6 +1597,7 @@
         BUDGET_TOTAL  = await dbLoadBudget(currentMonth);
         try { presupuestosMes = await dbLoadBudgets(); } catch (_) {}
         try { objetivoAhorro = await dbLoadObjetivo(); } catch (_) { objetivoAhorro = null; }   // sin tabla savings_goal: sin objetivo
+        try { incomes = await dbLoadIncomes(); } catch (_) { incomes = []; }                     // sin tabla incomes: sin ingresos
         fixedExpenses = await dbLoadFixedExpenses();
         await generatePendingFixedExpenses();
         savings = await dbLoadSavings();
@@ -1558,8 +1625,9 @@
       const totals = byCategory(month);
       const todas = Object.entries(CATEGORIES).map(([key, cat]) => ({ key, cat, spent: totals[key] || 0 }));
       const conGasto = todas.filter(c => c.spent > 0).sort((a, b) => b.spent - a.spent);
-      const base = BUDGET_TOTAL > 0 ? BUDGET_TOTAL : conGasto.reduce((s, c) => s + c.spent, 0);
-      return { todas, conGasto, base, texto: BUDGET_TOTAL > 0 ? 'del presupuesto' : 'del gasto' };
+      const disp = disponibleDe(month);
+      const base = disp > 0 ? disp : conGasto.reduce((s, c) => s + c.spent, 0);
+      return { todas, conGasto, base, texto: disp > 0 ? 'del presupuesto' : 'del gasto' };
     }
 
     function filaCategoria({ cat, spent }, base, texto) {
@@ -1631,6 +1699,8 @@
       return Object.fromEntries((data || []).map(b => [b.month, Number(b.amount) || 0]));
     }
     const presupuestoDe = m => m === currentMonth ? BUDGET_TOTAL : (presupuestosMes[m] || 0);
+    // Lo que hay para el mes: presupuesto + ingresos del mes (tabla incomes)
+    function disponibleDe(m) { return presupuestoDe(m) + ingresosDelMes(m); }
     // Hasta qué día del mes hay datos «reales» (mes actual: hoy; pasado: todo; futuro: nada)
     function diasTranscurridos(m) {
       const hoy = isoLocal(new Date());
@@ -1686,7 +1756,7 @@
       const prev = mesDesplazado(month, -1), nPrev = diasDelMes(prev);
       const accPrev = acumulado(prev, nPrev);
       const anterior = dias.map(d => accPrev[Math.min(d, nPrev) - 1]);
-      const ppto = presupuestoDe(month);
+      const ppto = disponibleDe(month);
       document.getElementById('ritmoSub').textContent = `${nombreMes(month)} ${month.slice(0, 4)}`;
 
       // Frase resumen: frente al ritmo ideal y frente al mes anterior el mismo día
@@ -1839,7 +1909,7 @@
       const meses = Array.from({ length: 12 }, (_, i) => mesDesplazado(month, i - 11));
       const gastado = meses.map(m => Math.round(sumaImportes(gastosDelMes(m)) * 100) / 100);
       const ahorrado = meses.map(m => Math.round(ahorradoDelMes(m) * 100) / 100);
-      const pptos = meses.map(m => presupuestoDe(m) || null);
+      const pptos = meses.map(m => disponibleDe(m) || null);
       const conGasto = gastado.filter(v => v > 0);
       const media = conGasto.length ? sumaImportes(conGasto.map(amount => ({ amount }))) / conGasto.length : 0;
       document.getElementById('mesesNota').innerHTML = media ? `De media gastas <b>${fmtEntero(media)}</b> al mes${ahorrado.some(v => v) ? ` y ahorras <b class="verde">${fmtEntero(sumaImportes(ahorrado.map(amount => ({ amount }))) / conGasto.length)}</b>` : ''}.` : '';
@@ -1954,40 +2024,87 @@
           </div>`;
     }
 
+    // Dinero sacado del ahorro para gastarlo (retirada que cuenta en el mes y no viene de un gasto):
+    // sale entre los movimientos como ingreso, en verde; no suma al gastado.
+    const esIngresoAhorro = s => s.date && Number(s.amount) < 0 && !s.expense_id && cuentaEnMes(s);
+    const ingresosAhorro = filtro => savings.filter(s => esIngresoAhorro(s) && filtro(s)).map(s => ({ ...s, _ingreso: true }));
+    function filaIngresoAhorro(s, conFecha) {
+      const sub = [conFecha ? etiquetaDia(s.date) : 'Ahorro', s.note ? esc(s.note) : ''].filter(Boolean).join(' · ');
+      return `
+          <div class="fila flex items-center gap-4 px-5 py-3.5 group" onclick="editarAhorro('${s.id}')">
+            ${icoCat(CATEGORIES.ahorro)}
+            <div class="flex-1 min-w-0">
+              <div class="text-[16px] text-gray-800 truncate">Sacado del ahorro</div>
+              <div class="text-[14px] text-gray-500 truncate">${sub}</div>
+            </div>
+            <span class="num text-[16px] text-emerald-500 whitespace-nowrap">+${fmt(-Number(s.amount))} €</span>
+            <button onclick="event.stopPropagation(); deleteSaving('${s.id}')" title="Borrar" aria-label="Borrar" class="-mr-1 p-1 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-red-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>
+            </button>
+          </div>`;
+    }
+    // Ingresos de la tabla incomes (suman a lo disponible del mes): en verde, tocar = editar
+    const ICONO_INGRESO = '<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/>';
+    const ingresosPpto = filtro => incomes.filter(i => i.date && filtro(i)).map(i => ({ ...i, _ingresoPpto: true }));
+    function filaIngresoPpto(i, conFecha) {
+      const sub = [conFecha ? etiquetaDia(i.date) : 'Ingreso', i.note ? esc(i.note) : ''].filter(Boolean).join(' · ');
+      return `
+          <div class="fila flex items-center gap-4 px-5 py-3.5 group" onclick="openIngresoModal('${i.id}')">
+            ${icoCat({ svg: ICONO_INGRESO })}
+            <div class="flex-1 min-w-0">
+              <div class="text-[16px] text-gray-800 truncate">${esc(i.desc || 'Ingreso')}</div>
+              <div class="text-[14px] text-gray-500 truncate">${sub}</div>
+            </div>
+            <span class="num text-[16px] text-emerald-500 whitespace-nowrap">+${fmt(i.amount)} €</span>
+            <button onclick="event.stopPropagation(); deleteIngreso('${i.id}')" title="Borrar" aria-label="Borrar" class="-mr-1 p-1 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-red-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>
+            </button>
+          </div>`;
+    }
+    const filaDe = (x, conFecha) => x._ingresoPpto ? filaIngresoPpto(x, conFecha) : x._ingreso ? filaIngresoAhorro(x, conFecha) : filaMovimiento(x, conFecha);
+    const importeIngreso = x => x._ingresoPpto ? Number(x.amount) : -Number(x.amount);   // positivo en los dos casos
+
     function renderMovimientos(month) {
       const q = normalizar(document.getElementById('buscar').value.trim());
       const buscando = q.length > 0;
 
-      const filtered = (buscando
+      const gastos = buscando
         ? expenses.filter(e => e.amount > 0 && normalizar(`${e.desc} ${e.note || ''} ${CATEGORIES[e.cat]?.label || ''}`).includes(q))
-        : periodFilter(expenses.filter(e => e.date.startsWith(month) && e.amount > 0))
-      ).sort((a, b) => b.date.localeCompare(a.date));
+        : periodFilter(expenses.filter(e => e.date.startsWith(month) && e.amount > 0));
+      const ingresos = buscando
+        ? [...ingresosAhorro(s => normalizar(`sacado del ahorro ${s.note || ''}`).includes(q)),
+           ...ingresosPpto(i => normalizar(`ingreso ${i.desc} ${i.note}`).includes(q))]
+        : periodFilter([...ingresosAhorro(s => s.date.startsWith(month)), ...ingresosPpto(i => i.date.startsWith(month))]);
+      const filtered = [...gastos, ...ingresos].sort((a, b) => b.date.localeCompare(a.date));
 
-      const n = filtered.length;
-      const total = filtered.reduce((s, e) => s + e.amount, 0);
+      const n = gastos.length;
+      const total = gastos.reduce((s, e) => s + e.amount, 0);
       document.getElementById('movTitulo').textContent = buscando ? 'Resultados' : 'Movimientos';
       document.getElementById('movCount').textContent = !n ? '' :
         `${n} ${buscando ? (n === 1 ? 'resultado' : 'resultados') : (n === 1 ? 'gasto' : 'gastos')} · ${fmt(total)} €`;
 
       const list = document.getElementById('movimientosList');
-      if (!n) {
+      if (!filtered.length) {
         const vacio = buscando ? `Nada coincide con «${esc(document.getElementById('buscar').value.trim())}»`
                     : currentPeriod === 'month' ? 'No hay gastos este mes' : 'No hay gastos en este periodo';
         list.innerHTML = `<div class="p-6 text-center text-gray-400 text-sm">${vacio}</div>`;
         return;
       }
 
-      const porDia = {};
-      filtered.forEach(e => { porDia[e.date] = (porDia[e.date] || 0) + e.amount; });
+      // Cabecera del día: lo gastado; si ese día solo hubo ingresos, lo que entró
+      const gastoDia = {}, ingresoDia = {};
+      gastos.forEach(e => { gastoDia[e.date] = (gastoDia[e.date] || 0) + e.amount; });
+      ingresos.forEach(x => { ingresoDia[x.date] = (ingresoDia[x.date] || 0) + importeIngreso(x); });
       const anioActual = String(_now.getFullYear());
 
       let html = '', diaAnterior = null;
       filtered.forEach(e => {
         if (e.date !== diaAnterior) {
           diaAnterior = e.date;
-          html += `<div class="dia-cab"><span>${etiquetaDia(e.date, buscando && !e.date.startsWith(anioActual))}</span><span class="num">-${fmt(porDia[e.date])} €</span></div>`;
+          const cifra = gastoDia[e.date] ? `-${fmt(gastoDia[e.date])} €` : `+${fmt(ingresoDia[e.date])} €`;
+          html += `<div class="dia-cab"><span>${etiquetaDia(e.date, buscando && !e.date.startsWith(anioActual))}</span><span class="num">${cifra}</span></div>`;
         }
-        html += filaMovimiento(e, false);
+        html += filaDe(e, false);
       });
       list.innerHTML = html;
     }
@@ -1999,10 +2116,11 @@
       document.getElementById('resumenCats').innerHTML = !conGasto.length ? vacio('Aún no hay gastos este mes') :
         conGasto.slice(0, 4).map(c => filaCategoria(c, base, texto)).join('');
 
-      const ultimos = expenses.filter(e => e.date.startsWith(month) && e.amount > 0)
+      const ultimos = [...expenses.filter(e => e.date.startsWith(month) && e.amount > 0), ...ingresosAhorro(s => s.date.startsWith(month)),
+        ...ingresosPpto(i => i.date.startsWith(month))]
         .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
       document.getElementById('resumenMovs').innerHTML = !ultimos.length ? vacio('No hay gastos este mes') :
-        ultimos.map(e => filaMovimiento(e, true)).join('');
+        ultimos.map(e => filaDe(e, true)).join('');
     }
 
     // ── SECCIONES DE GASTOS (menú inferior) ──────────────────────────
@@ -2041,10 +2159,13 @@
       // Ahorrado = movimientos de ahorro del mes (aportaciones − retiradas)
       // (los ajustes del total no cuentan como ahorro del mes)
       const ahorrado  = savings.filter(s => s.date && s.date.startsWith(month) && cuentaEnMes(s)).reduce((t, s) => t + Number(s.amount || 0), 0);
-      const hasBudget = BUDGET_TOTAL > 0;
-      const available = hasBudget ? BUDGET_TOTAL - total - ahorrado : null;
-      const pctGasto  = hasBudget ? total / BUDGET_TOTAL * 100 : 0;
-      const pctAhorro = hasBudget ? Math.max(0, ahorrado) / BUDGET_TOTAL * 100 : 0;
+      // Disponible del mes = presupuesto + ingresos del mes
+      const ingresosMes = ingresosDelMes(month);
+      const disponible  = BUDGET_TOTAL + ingresosMes;
+      const hasBudget = disponible > 0;
+      const available = hasBudget ? disponible - total - ahorrado : null;
+      const pctGasto  = hasBudget ? total / disponible * 100 : 0;
+      const pctAhorro = hasBudget ? Math.max(0, ahorrado) / disponible * 100 : 0;
 
       const [y,m]     = month.split('-').map(Number);
       const prevMonth = m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2,'0')}`;
@@ -2055,8 +2176,9 @@
 
       document.getElementById('summaryLabel').textContent = `Gastado en ${nombreMes}`;
       document.getElementById('summaryTotal').textContent = `${fmt(total)} €`;
-      document.getElementById('summaryBudgetLabel').textContent = hasBudget
-        ? `de ${fmt(BUDGET_TOTAL)} € de presupuesto` : 'Sin presupuesto para este mes';
+      document.getElementById('summaryBudgetLabel').textContent = !hasBudget ? 'Sin presupuesto para este mes'
+        : ingresosMes ? `de ${fmt(disponible)} € (presupuesto + ${fmt(ingresosMes)} € de ingresos)`
+        : `de ${fmt(BUDGET_TOTAL)} € de presupuesto`;
 
       document.getElementById('summarySavedLabel').textContent = `Ahorrado en ${nombreMes}`;
       const savedEl = document.getElementById('summarySaved');
@@ -2067,7 +2189,7 @@
       // Barra: tramo negro = gastado, tramo verde = ahorrado (sobre el presupuesto)
       const bar = document.getElementById('summaryBar');
       bar.classList.toggle('hidden', !hasBudget);
-      bar.classList.toggle('pasado', hasBudget && total > BUDGET_TOTAL);
+      bar.classList.toggle('pasado', hasBudget && total > disponible);
       const wGasto = Math.min(100, pctGasto);
       document.getElementById('barGastado').style.width  = `${wGasto}%`;
       document.getElementById('barAhorrado').style.width = `${Math.min(100 - wGasto, pctAhorro)}%`;
@@ -2680,24 +2802,37 @@
     }
     document.getElementById('exportModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeExportModal(); });
 
+    // Datos de los informes, con el mismo criterio que la app: el gastado NO incluye la categoría Ahorro;
+    // el ahorro va aparte (movimientos que cuentan en el mes: lo apartado —incluidos los gastos de categoría
+    // Ahorro, por su movimiento vinculado— y lo sacado para gastar).
+    function datosInforme(from, to) {
+      const enRango = d => d && d >= from && d <= to;
+      const filtered = expenses.filter(e => enRango(e.date) && e.amount > 0 && e.cat !== 'ahorro')
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const totals = {};
+      Object.keys(CATEGORIES).forEach(k => totals[k] = 0);
+      filtered.forEach(e => { if (totals[e.cat] !== undefined) totals[e.cat] += e.amount; });
+      const grandTotal = filtered.reduce((s, e) => s + e.amount, 0);
+      const activeCats = Object.entries(CATEGORIES).filter(([k]) => totals[k] > 0).sort(([a], [b]) => totals[b] - totals[a]);
+      const ahorro = savings.filter(s => enRango(s.date) && cuentaEnMes(s))
+        .map(s => { const amount = Number(s.amount); return { date: s.date, amount,
+          concepto: s.note || (amount >= 0 ? 'Aportación' : 'Retirada'), tipo: amount >= 0 ? 'Apartado al ahorro' : 'Sacado del ahorro' }; })
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const apartado = ahorro.filter(a => a.amount > 0).reduce((t, a) => t + a.amount, 0);
+      const sacado   = -ahorro.filter(a => a.amount < 0).reduce((t, a) => t + a.amount, 0);
+      const ingresos = incomes.filter(i => enRango(i.date)).sort((a, b) => a.date.localeCompare(b.date));
+      const totalIngresos = ingresos.reduce((t, i) => t + i.amount, 0);
+      return { filtered, totals, grandTotal, activeCats, ahorro, apartado, sacado, ingresos, totalIngresos };
+    }
+
     function exportExcel(event) {
       event.preventDefault();
       const from = document.getElementById('exp-from').value;
       const to   = document.getElementById('exp-to').value;
       if (from > to) { showToast('La fecha inicio debe ser anterior a la fecha fin', true); return; }
 
-      const filtered = expenses
-        .filter(e => e.date >= from && e.date <= to && e.amount > 0)
-        .sort((a, b) => a.date.localeCompare(b.date));
-
-      if (!filtered.length) { showToast('No hay gastos en ese período', true); return; }
-
-      // Calcular totales por categoría
-      const totals = {};
-      Object.keys(CATEGORIES).forEach(k => totals[k] = 0);
-      filtered.forEach(e => { if (totals[e.cat] !== undefined) totals[e.cat] += e.amount; });
-      const grandTotal = filtered.reduce((s, e) => s + e.amount, 0);
-      const activeCats = Object.entries(CATEGORIES).filter(([k]) => totals[k] > 0).sort(([a], [b]) => totals[b] - totals[a]);
+      const { filtered, totals, grandTotal, activeCats, ahorro, apartado, sacado, ingresos, totalIngresos } = datosInforme(from, to);
+      if (!filtered.length && !ahorro.length && !ingresos.length) { showToast('No hay gastos en ese período', true); return; }
 
       // Generar gráfica en canvas oculto y exportar cuando esté lista
       const canvas = document.getElementById('exportCanvas');
@@ -2737,7 +2872,7 @@
           const [y, m, d] = e.date.split('-');
           detailRows.push([`${d}/${m}/${y}`, e.desc, CATEGORIES[e.cat]?.label || e.cat, e.amount, e.note || '']);
         });
-        detailRows.push(['', '', 'TOTAL', grandTotal, '']);
+        detailRows.push(['', '', 'TOTAL GASTADO', grandTotal, '']);
         const ws1 = XLSX.utils.aoa_to_sheet(detailRows);
         ws1['!cols'] = [{ wch: 12 }, { wch: 30 }, { wch: 14 }, { wch: 14 }, { wch: 25 }];
         XLSX.utils.book_append_sheet(wb, ws1, 'Gastos');
@@ -2768,6 +2903,29 @@
 
         XLSX.utils.book_append_sheet(wb, ws2, 'Por categoría');
 
+        // ── HOJA 3: Ahorro (aparte del gastado) ──
+        if (ahorro.length) {
+          const filasAhorro = [['Fecha', 'Concepto', 'Tipo', 'Importe (€)']];
+          ahorro.forEach(a => {
+            const [y, m, d] = a.date.split('-');
+            filasAhorro.push([`${d}/${m}/${y}`, a.concepto, a.tipo, a.amount]);
+          });
+          filasAhorro.push([], ['', '', 'Apartado al ahorro', apartado], ['', '', 'Sacado del ahorro', -sacado], ['', '', 'NETO AL AHORRO', apartado - sacado]);
+          const ws3 = XLSX.utils.aoa_to_sheet(filasAhorro);
+          ws3['!cols'] = [{ wch: 12 }, { wch: 30 }, { wch: 20 }, { wch: 14 }];
+          XLSX.utils.book_append_sheet(wb, ws3, 'Ahorro');
+        }
+
+        // ── HOJA 4: Ingresos (suman a lo disponible) ──
+        if (ingresos.length) {
+          const filasIng = [['Fecha', 'Concepto', 'Importe (€)', 'Nota']];
+          ingresos.forEach(i => { const [y, m, d] = i.date.split('-'); filasIng.push([`${d}/${m}/${y}`, i.desc, i.amount, i.note || '']); });
+          filasIng.push(['', 'TOTAL INGRESOS', totalIngresos, '']);
+          const ws4 = XLSX.utils.aoa_to_sheet(filasIng);
+          ws4['!cols'] = [{ wch: 12 }, { wch: 30 }, { wch: 14 }, { wch: 25 }];
+          XLSX.utils.book_append_sheet(wb, ws4, 'Ingresos');
+        }
+
         XLSX.writeFile(wb, `gastos_${from}_${to}.xlsx`);
         closeExportModal();
         showToast('Excel descargado');
@@ -2780,17 +2938,8 @@
       const to   = document.getElementById('exp-to').value;
       if (from > to) { showToast('La fecha inicio debe ser anterior a la fecha fin', true); return; }
 
-      const filtered = expenses
-        .filter(e => e.date >= from && e.date <= to && e.amount > 0)
-        .sort((a, b) => a.date.localeCompare(b.date));
-
-      if (!filtered.length) { showToast('No hay gastos en ese período', true); return; }
-
-      const totals = {};
-      Object.keys(CATEGORIES).forEach(k => totals[k] = 0);
-      filtered.forEach(e => { if (totals[e.cat] !== undefined) totals[e.cat] += e.amount; });
-      const grandTotal = filtered.reduce((s, e) => s + e.amount, 0);
-      const activeCats = Object.entries(CATEGORIES).filter(([k]) => totals[k] > 0).sort(([a], [b]) => totals[b] - totals[a]);
+      const { filtered, totals, grandTotal, activeCats, ahorro, apartado, sacado, ingresos, totalIngresos } = datosInforme(from, to);
+      if (!filtered.length && !ahorro.length && !ingresos.length) { showToast('No hay gastos en ese período', true); return; }
       const icoInforme = cat => `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${cat.svg || ICONOS_CAT.otras}</svg></span>`;
 
       const [fy, fm, fd] = from.split('-');
@@ -2821,6 +2970,39 @@
           </td>
         </tr>`;
       }).join('');
+
+      // Sección de ahorro: aparte del gastado (aportación +, retirada −, como en la pestaña Ahorro)
+      const seccionAhorro = !ahorro.length ? '' : `
+<section>
+  <h2>Ahorro</h2>
+  <p class="nota-ahorro">Apartado al ahorro <b>${fmt(apartado)} €</b>${sacado ? ` · Sacado del ahorro <b>${fmt(sacado)} €</b>` : ''}. No cuenta en el total gastado.</p>
+  <div class="tabla-scroll"><table>
+    <thead><tr><th>Fecha</th><th>Concepto</th><th class="col-cat">Tipo</th><th style="text-align:right">Importe</th></tr></thead>
+    <tbody>${ahorro.map(a => { const [y, m, d] = a.date.split('-'); return `<tr>
+      <td class="fecha">${d}/${m}/${y}</td>
+      <td>${esc(a.concepto)}<div class="sub">${a.tipo}</div></td>
+      <td class="col-cat">${a.tipo}</td>
+      <td class="amount">${a.amount >= 0 ? '+' : '-'}${fmt(Math.abs(a.amount))} €</td>
+    </tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="2">Neto al ahorro</td><td class="col-cat"></td><td class="amount">${apartado - sacado >= 0 ? '+' : '-'}${fmt(Math.abs(apartado - sacado))} €</td></tr></tfoot>
+  </table></div>
+</section>`;
+
+      const seccionIngresos = !ingresos.length ? '' : `
+<section>
+  <h2>Ingresos</h2>
+  <p class="nota-ahorro">Suman <b>${fmt(totalIngresos)} €</b> a lo disponible del periodo.</p>
+  <div class="tabla-scroll"><table>
+    <thead><tr><th>Fecha</th><th>Concepto</th><th style="text-align:right">Importe</th><th class="col-nota">Nota</th></tr></thead>
+    <tbody>${ingresos.map(i => { const [y, m, d] = i.date.split('-'); return `<tr>
+      <td class="fecha">${d}/${m}/${y}</td>
+      <td>${esc(i.desc)}${i.note ? `<div class="sub">${esc(i.note)}</div>` : ''}</td>
+      <td class="amount">+${fmt(i.amount)} €</td>
+      <td class="note col-nota">${i.note ? esc(i.note) : '—'}</td>
+    </tr>`; }).join('')}</tbody>
+    <tfoot><tr><td colspan="2">Total</td><td class="amount">+${fmt(totalIngresos)} €</td><td class="col-nota"></td></tr></tfoot>
+  </table></div>
+</section>`;
 
       const chartLabels  = JSON.stringify(activeCats.map(([, c]) => c.label));
       const chartData    = JSON.stringify(activeCats.map(([k]) => totals[k]));
@@ -2866,6 +3048,8 @@
   .pct { font-size: 13px; color: #6b6b70; }
   .chart-wrap { position: relative; height: ${Math.max(200, activeCats.length * 38 + 40)}px; }
   tfoot td { font-weight: 700; border-top: 1px solid #d9dadd; border-bottom: none; padding-top: 12px; }
+  .nota-ahorro { font-size: 14px; color: #6b6b70; margin: -6px 0 14px; }
+  .nota-ahorro b { color: #111111; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -2874,7 +3058,7 @@
 <div class="header">
   <div>
     <h1>Informe de gastos</h1>
-    <p>${fromFmt} — ${toFmt} · ${filtered.length} transacciones</p>
+    <p>${fromFmt} — ${toFmt} · ${filtered.length} ${filtered.length === 1 ? 'gasto' : 'gastos'}</p>
   </div>
   <div class="total">
     <div class="label">Total gastado</div>
@@ -2904,6 +3088,8 @@
     <tfoot><tr><td colspan="2">Total</td><td class="col-cat"></td><td class="amount">${fmt(grandTotal)} €</td><td class="col-nota"></td></tr></tfoot>
   </table></div>
 </section>
+${seccionIngresos}
+${seccionAhorro}
 
 </div>
 <script>
@@ -3119,7 +3305,9 @@ window.generarPDF = async function () {
 
     // Ingresos: 'presupuesto' suma al presupuesto del mes; 'ahorro' crea una retirada en savings.
     const CLAVE_TIPO_INGRESO = 'gastos_tipo_ingreso';            // tipo elegido para cada concepto
-    const CLAVE_INGRESOS_HECHOS = 'gastos_ingresos_importados';  // ingresos ya sumados al presupuesto
+    // Antes los ingresos se sumaban a la cifra del presupuesto y se anotaban aquí (solo en ese navegador);
+    // ahora se guardan en la tabla incomes. Se sigue leyendo para no volver a ofrecer los ya sumados.
+    const CLAVE_INGRESOS_HECHOS = 'gastos_ingresos_importados';
     let impIngs = [];
     function leerLS(clave, porDefecto) { try { return JSON.parse(localStorage.getItem(clave)) ?? porDefecto; } catch { return porDefecto; } }
     function guardarLS(clave, valor) { try { localStorage.setItem(clave, JSON.stringify(valor)); } catch {} }
@@ -3127,7 +3315,8 @@ window.generarPDF = async function () {
     function ingresoYaEsta(x) {
       return x.tipo === 'ahorro'
         ? savings.some(s => s.date === x.date && Math.abs(Number(s.amount) + x.amount) < 0.005)
-        : leerLS(CLAVE_INGRESOS_HECHOS, []).includes(claveIngreso(x));
+        : incomes.some(i => i.date === x.date && Math.abs(i.amount - x.amount) < 0.005)
+          || leerLS(CLAVE_INGRESOS_HECHOS, []).includes(claveIngreso(x));
     }
 
     function openImportModal() {
@@ -3202,10 +3391,29 @@ window.generarPDF = async function () {
         const e = expenses.find(e => !usados.has(e.id) && Math.abs(e.amount - g.amount) < 0.005 && dias(e.date, g.date) <= 3);
         if (e) { usados.add(e.id); g.quizas = e.date; }
       });
+      // Ya en el ahorro: un movimiento de ahorro apuntado a mano (sin gasto) con el mismo importe a ≤3 días.
+      // Un cargo así suele ser el traspaso a la cuenta de ahorro (p. ej. la paga extra ya aportada en la
+      // pestaña Ahorro) y un ingreso, el dinero sacado del ahorro: añadirlo otra vez lo contaría doble.
+      // Los cargos se desmarcan (con categoría Ahorro duplicarían el ahorro; con otra, serían gasto falso).
+      const ahorroUsado = new Set();
+      const movAhorro = (importe, fecha, signo) => {   // signo 1 = aportación, -1 = retirada
+        const s = savings.find(s => !ahorroUsado.has(s.id) && !s.expense_id && s.tipo !== 'ajuste'
+          && Math.sign(Number(s.amount)) === signo && Math.abs(Math.abs(Number(s.amount)) - importe) < 0.005 && dias(s.date, fecha) <= 3);
+        if (s) ahorroUsado.add(s.id);
+        return s?.date;
+      };
+      gastos.forEach(g => {
+        if (g.existe || g.devuelto) return;
+        g.enAhorro = movAhorro(g.amount, g.date, 1);
+        if (g.enAhorro) delete g.quizas;
+      });
       impMovs = gastos.map(g => ({ ...g, desc: conceptoBonito(g.concepto) + (g.veces ? ` (×${g.veces})` : ''),
-        note: g.veces ? `${g.veces} cargos de ${fmt(g.unidad)} €` : '', cat: categoriaPara(g.concepto), ok: !g.devuelto && !g.existe }));
+        note: g.veces ? `${g.veces} cargos de ${fmt(g.unidad)} €` : '', cat: categoriaPara(g.concepto), ok: !g.devuelto && !g.existe && !g.enAhorro }));
       const tipos = leerLS(CLAVE_TIPO_INGRESO, {});
-      impIngs = ingresos.filter(i => !i.devolucion).map(i => ({ ...i, desc: conceptoBonito(i.concepto), tipo: tipos[normalizar(i.concepto).trim()] || 'presupuesto', ok: false }));
+      impIngs = ingresos.filter(i => !i.devolucion).map(i => ({ ...i, desc: conceptoBonito(i.concepto),
+        tipo: tipos[normalizar(i.concepto).trim()] || 'presupuesto', ok: false, enAhorro: movAhorro(i.amount, i.date, -1),
+        // ¿Ya está como ingreso? Mismo importe a ≤3 días (el exacto lo marca ingresoYaEsta como «Ya lo tienes»)
+        quizas: incomes.find(x => Math.abs(x.amount - i.amount) < 0.005 && x.date !== i.date && dias(x.date, i.date) <= 3)?.date }));
       pintarImportacion();
       document.getElementById('impVolver').textContent = origen === 'banco' ? 'Volver' : 'Elegir otro archivo';
       document.getElementById('impPaso1').classList.add('hidden');
@@ -3216,9 +3424,11 @@ window.generarPDF = async function () {
       const [, m, d] = x.date.split('-');
       const yaEsta = esIngreso ? ingresoYaEsta(x) : x.existe;
       const [, qm, qd] = (x.quizas || '').split('-');
+      const [, am, ad] = (x.enAhorro || '').split('-');
       const aviso = yaEsta ? '<span class="imp-aviso">Ya lo tienes</span>'
         : x.devuelto ? '<span class="imp-aviso">Devuelto</span>'
-        : !esIngreso && x.quizas ? `<span class="imp-aviso">¿Ya lo tienes? Hay uno igual el ${qd}/${qm}</span>` : '';
+        : x.enAhorro ? `<span class="imp-aviso">Ya está en tu ahorro (${esIngreso ? 'retirada' : 'aportación'} del ${ad}/${am})</span>`
+        : x.quizas && (!esIngreso || x.tipo === 'presupuesto') ? `<span class="imp-aviso">¿Ya lo tienes? Hay uno igual el ${qd}/${qm}</span>` : '';
       const selector = esIngreso
         ? `<select aria-label="Qué hacer con el ingreso" onchange="impCambia('${k}', 'tipo', this.value)">
              <option value="presupuesto"${x.tipo === 'presupuesto' ? ' selected' : ''}>Sumar al presupuesto</option>
@@ -3298,18 +3508,14 @@ window.generarPDF = async function () {
           await dbInsertSaving(retirada);
           savings.unshift(retirada);
         }
-        // 3) Ingresos al presupuesto → se suman al presupuesto de su mes
-        const porMes = {};
-        selI.filter(x => x.tipo === 'presupuesto').forEach(x => { const m = x.date.slice(0, 7); porMes[m] = (porMes[m] || 0) + x.amount; });
-        for (const [mes, suma] of Object.entries(porMes)) {
-          const actual = mes === currentMonth ? BUDGET_TOTAL : await dbLoadBudget(mes);
-          const nuevo = Math.round((Number(actual || 0) + suma) * 100) / 100;
-          await dbSaveBudget(mes, nuevo);
-          if (mes === currentMonth) { BUDGET_TOTAL = nuevo; updateBudgetBtn(); }
+        // 3) Ingresos al presupuesto → filas en incomes (suman a lo disponible de su mes)
+        const nuevosIng = selI.filter(x => x.tipo === 'presupuesto').map(x => ({ id: crypto.randomUUID(), amount: x.amount, date: x.date, desc: x.desc, note: '' }));
+        if (nuevosIng.length) {
+          await dbInsertIncomes(nuevosIng);
+          incomes.push(...nuevosIng);
+          incomes.sort((a, b) => b.date.localeCompare(a.date));
         }
         if (selI.length) {
-          guardarLS(CLAVE_INGRESOS_HECHOS, [...leerLS(CLAVE_INGRESOS_HECHOS, []),
-            ...selI.filter(x => x.tipo === 'presupuesto').map(claveIngreso)].slice(-500));
           const tipos = leerLS(CLAVE_TIPO_INGRESO, {});
           selI.forEach(x => { tipos[normalizar(x.concepto).trim()] = x.tipo; });
           guardarLS(CLAVE_TIPO_INGRESO, tipos);
@@ -3325,6 +3531,73 @@ window.generarPDF = async function () {
         console.error(err);
         showToast('Error al importar el extracto', true);
         pintarResumenImportacion();
+      }
+    }
+
+    // ── INGRESOS: añadir a mano / editar / borrar ──
+    let ingresoEditando = null;
+    function openIngresoModal(id) {
+      const i = id ? incomes.find(x => x.id === id) : null;
+      ingresoEditando = i ? i.id : null;
+      document.getElementById('ingresoForm').reset();
+      document.getElementById('ing-titulo').textContent = i ? 'Editar ingreso' : 'Añadir ingreso';
+      document.getElementById('ing-desc').value = i?.desc || '';
+      document.getElementById('ing-amount').value = i ? i.amount : '';
+      document.getElementById('ing-date').value = i?.date || isoLocal(new Date());
+      document.getElementById('ing-note').value = i?.note || '';
+      document.getElementById('ing-borrar').classList.toggle('hidden', !i);
+      const m = document.getElementById('ingresoModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeIngresoModal() {
+      const m = document.getElementById('ingresoModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      ingresoEditando = null;
+    }
+    document.getElementById('ingresoModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeIngresoModal(); });
+    async function guardarIngreso(event) {
+      event.preventDefault();
+      const amount = Math.round(parseFloat(document.getElementById('ing-amount').value) * 100) / 100;
+      if (!amount || amount <= 0) return;
+      const datos = {
+        amount, date: document.getElementById('ing-date').value,
+        desc: document.getElementById('ing-desc').value.trim() || 'Ingreso',
+        note: document.getElementById('ing-note').value.trim(),
+      };
+      const btn = event.submitter;
+      btn.disabled = true;
+      try {
+        if (ingresoEditando) {
+          await dbUpdateIncome({ id: ingresoEditando, ...datos });
+          Object.assign(incomes.find(x => x.id === ingresoEditando), datos);
+        } else {
+          const nuevo = { id: crypto.randomUUID(), ...datos };
+          await dbInsertIncomes([nuevo]);
+          incomes.unshift(nuevo);
+        }
+        incomes.sort((a, b) => b.date.localeCompare(a.date));
+        const editado = !!ingresoEditando;
+        closeIngresoModal();
+        renderAll(currentMonth);
+        showToast(editado ? 'Ingreso actualizado' : 'Ingreso añadido');
+      } catch (err) {
+        console.error(err);
+        showToast(/incomes/.test(err?.message || '') ? 'Falta crear la tabla incomes en Supabase' : 'Error al guardar el ingreso', true);
+      }
+      btn.disabled = false;
+    }
+    async function deleteIngreso(id) {
+      const i = incomes.find(x => x.id === id);
+      if (!i || !confirm(`¿Eliminar el ingreso «${i.desc}» de ${fmt(i.amount)} €?`)) return;
+      try {
+        await dbDeleteIncome(id);
+        incomes = incomes.filter(x => x.id !== id);
+        closeIngresoModal();
+        renderAll(currentMonth);
+        showToast('Ingreso eliminado');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al eliminar el ingreso', true);
       }
     }
 
@@ -3657,7 +3930,7 @@ window.generarPDF = async function () {
     function ayudaAhorro() {
       const enMes = document.getElementById('sv-gastar').checked;
       document.getElementById('sv-ayuda').textContent = savingsType === 'in'
-        ? (enMes ? 'Suma a tu ahorro y baja lo que te queda para gastar este mes.'
+        ? (enMes ? 'Se apunta también como gasto de categoría Ahorro: suma a tu ahorro y baja lo que te queda para gastar este mes.'
                  : 'Suma a tu ahorro sin tocar el presupuesto del mes: pagas extra, regalos, intereses…')
         : (enMes ? 'Resta de tu ahorro y sube lo que te queda para gastar este mes.'
                  : 'Resta de tu ahorro sin tocar el presupuesto del mes.');
@@ -3710,18 +3983,38 @@ window.generarPDF = async function () {
         note: document.getElementById('sv-note').value.trim(),
         tipo: document.getElementById('sv-gastar').checked ? 'movimiento' : 'externo',
       };
+      // Aportar «de lo que tengo para gastar» = gasto de categoría Ahorro con su ahorro vinculado,
+      // igual que si se añadiera desde «Añadir gasto» (así sale en los movimientos del mes).
+      const comoGasto = savingsType === 'in' && datos.tipo === 'movimiento';
+      const crearGasto = async () => {
+        const gasto = { id: crypto.randomUUID(), desc: datos.note || 'Ahorro', amount: rawAmount, cat: 'ahorro', date: datos.date, note: '' };
+        await dbInsertExpense(gasto);
+        expenses.unshift(gasto);
+        expenses.sort((a, b) => b.date.localeCompare(a.date));
+        return gasto;
+      };
       try {
         if (editandoAhorroId) {
+          const s = savings.find(x => x.id === editandoAhorroId);
+          if (comoGasto && !s.expense_id) {
+            const gasto = await crearGasto();
+            Object.assign(datos, { expense_id: gasto.id, note: gasto.desc });
+          }
           const { error } = await db.from('savings').update(datos).eq('id', editandoAhorroId);
           if (error) throw error;
-          Object.assign(savings.find(x => x.id === editandoAhorroId), datos);
+          Object.assign(s, datos);
           savings.sort((a, b) => b.date.localeCompare(a.date));
-          showToast('Movimiento actualizado');
+          showToast(datos.expense_id ? 'Movimiento actualizado y apuntado como gasto' : 'Movimiento actualizado');
         } else {
           const saving = { id: crypto.randomUUID(), ...datos };
+          if (comoGasto) {
+            const gasto = await crearGasto();
+            Object.assign(saving, { expense_id: gasto.id, note: gasto.desc });
+            delete saving.tipo;   // como los vinculados a un gasto: valor por defecto
+          }
           await dbInsertSaving(saving);
           savings.unshift(saving);
-          showToast(savingsType === 'in' ? 'Aportación añadida' : 'Retirada añadida');
+          showToast(comoGasto ? 'Aportación añadida como gasto de Ahorro' : savingsType === 'in' ? 'Aportación añadida' : 'Retirada añadida');
         }
         closeSavingsModal();
         renderAll(currentMonth);
