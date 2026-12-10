@@ -127,7 +127,32 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   ese concepto (`localStorage gastos_cat_concepto`) o las reglas `REGLAS_CAT`; si no, «Otras».
   Pantalla de revisión (casilla, descripción y categoría editables) y alta en bloque con
   `dbInsertExpenses` (los de categoría Ahorro crean su movimiento en `savings`).
+  Además del «Ya lo tienes» exacto, un gasto con el mismo importe a ≤3 días de otro existente sale
+  con el aviso «¿Ya lo tienes? Hay uno igual el dd/mm» (se deja marcado).
+  `prepararImportacion(movs, origen)` es común al PDF y al banco.
+- **Conexión con el banco** (imagin por defecto; bloque arriba del importador, `#impBanco`): PSD2 de solo lectura vía
+  **Enable Banking** (modo «restricted production», gratis para tus propias cuentas). Ver la sección
+  «Conexión con el banco».
 - En iOS se bloquea el zoom por gesto (Safari ignora el meta viewport).
+
+## Conexión con el banco (Enable Banking)
+
+- Edge Function `banco` en [supabase/functions/banco/index.ts](supabase/functions/banco/index.ts)
+  (un solo fichero, se puede pegar en el editor del dashboard). Firma JWT RS256 con la clave de la
+  app de Enable Banking (acepta .pem PKCS#8 o PKCS#1). Acciones: `estado`, `conectar` (POST /auth
+  con el máximo `maximum_consent_validity` del banco), `sesion` (POST /sessions con el `code`),
+  `movimientos` (`desde`; solo `status BOOK`, concepto = `remittance_information` o el nombre del
+  comercio/ordenante, importe con signo por `credit_debit_indicator`), `desconectar`.
+- Secretos: `EB_APP_ID`, `EB_PRIVATE_KEY` y opcional `EB_BANCO` (nombre del banco en Enable Banking; por defecto `imagin`, la cuenta del usuario; la app muestra el que devuelve `estado`). Tabla `bank_links` ([supabase/bank_links.sql](supabase/bank_links.sql)),
+  RLS sin políticas: solo la toca la función con la service role.
+- Cliente: `llamarBanco(accion)` (`db.functions.invoke`), `comprobarBanco` / `pintarBanco` al abrir el
+  importador, `conectarBanco` (redirige al banco con `state` guardado en `gastos_banco_state`),
+  `procesarVueltaBanco` tras el login (la URL `?code&state` se captura y limpia **antes** de
+  `createClient` en `vueltaBanco`), `traerMovimientosBanco` → `prepararImportacion(…, 'banco')`.
+  «Desde» por defecto: último sync − 5 días o el día 1 del mes.
+- URL de vuelta registrada en Enable Banking: `https://xweke.github.io/dashboard-gastos/`.
+- El permiso del banco caduca (90-180 días): la función responde `codigo: 'caducado'` y el bloque
+  ofrece «Renovar». El banco limita las consultas sin el usuario delante (~4/día).
 
 ## Atajo de iOS (Apple Pay → gasto)
 

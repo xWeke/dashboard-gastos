@@ -155,6 +155,12 @@
     .imp-pie { position: sticky; bottom: -24px; margin: 4px -24px -24px; padding: 12px 24px max(14px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--linea); }
     .imp-importe { font-size: 15px; font-weight: 600; color: var(--t1); white-space: nowrap; margin-top: 6px; }
     .imp-importe.ingreso { color: var(--acento); }
+    .imp-banco { padding: 16px; border: 1px solid var(--linea-fuerte); border-radius: 18px; background: var(--panel-2); }
+    .imp-banco .ico { width: 40px; height: 40px; border-radius: 50%; background: var(--circulo); color: var(--acento); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .imp-banco .ico svg { width: 20px; height: 20px; }
+    .imp-banco input[type=date] { font-size: 14px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--linea-fuerte); background: var(--campo); color: var(--t1); }
+    .imp-o { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: 12px; color: var(--tenue); }
+    .imp-o::before, .imp-o::after { content: ''; flex: 1; height: 1px; background: var(--linea); }
     html.dark .bg-emerald-50 { background-color: rgba(47, 224, 164, .12); }
     html.dark .bg-red-50 { background-color: rgba(255, 99, 105, .12); }
 
@@ -818,7 +824,26 @@
         </button>
       </div>
       <div id="impPaso1">
-        <p class="text-[13px] text-gray-500 mb-5">Sube el PDF de movimientos que descargas de CaixaBank / imagin. Se lee en tu dispositivo, no se envía a ningún sitio. Solo se añaden los <b>gastos</b>: los ingresos se ignoran.</p>
+        <div id="impBanco" class="imp-banco">
+          <div class="flex items-center gap-3">
+            <span class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18"/></svg></span>
+            <div class="flex-1 min-w-0">
+              <div id="bancoNombre" class="text-[15px] font-semibold text-gray-800">Tu banco</div>
+              <div id="bancoEstado" class="text-[12px] text-gray-500">Comprobando la conexión…</div>
+            </div>
+            <button id="bancoConectar" type="button" onclick="conectarBanco()" class="hidden px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Conectar</button>
+          </div>
+          <div id="bancoTraer" class="hidden mt-4">
+            <div class="flex items-center gap-3">
+              <label for="bancoDesde" class="text-[13px] text-gray-500">Desde</label>
+              <input id="bancoDesde" type="date" class="flex-1 min-w-0">
+              <button type="button" onclick="traerMovimientosBanco()" class="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Traer</button>
+            </div>
+            <button type="button" onclick="desconectarBanco()" class="text-[12px] text-gray-500 underline underline-offset-2 mt-3">Desconectar el banco</button>
+          </div>
+        </div>
+        <div class="imp-o">o sube el PDF</div>
+        <p class="text-[13px] text-gray-500 mb-5">El PDF de movimientos que descargas de CaixaBank / imagin se lee en tu dispositivo, no se envía a ningún sitio.</p>
         <label class="imp-zona">
           <input id="impArchivo" type="file" accept="application/pdf,.pdf" class="sr-only" onchange="leerExtracto(this.files[0])" />
           <span class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5zM14 3v5h5M12 18v-6m0 0l-2.5 2.5M12 12l2.5 2.5"/></svg></span>
@@ -840,7 +865,7 @@
         </div>
         <div class="imp-pie">
           <button id="impBtn" onclick="importarSeleccionados()" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Añadir</button>
-          <button type="button" onclick="impReiniciar()" class="w-full text-[13px] text-gray-500 mt-1 py-1.5">Elegir otro archivo</button>
+          <button id="impVolver" type="button" onclick="impReiniciar()" class="w-full text-[13px] text-gray-500 mt-1 py-1.5">Elegir otro archivo</button>
         </div>
       </div>
     </div>
@@ -1056,6 +1081,14 @@
     // ── SUPABASE ─────────────────────────────────────────────────────
     const SUPABASE_URL = 'https://xslyugmpymyarehsewzi.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhzbHl1Z21weW15YXJlaHNld3ppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyMjU2ODAsImV4cCI6MjA5MzgwMTY4MH0.R3b93w7oyDyf5b2t2b2hOnyxpSAzcp4zYJZ0N5wQHTQ';
+    // Vuelta de la autorización del banco (?code=…&state=…): se guarda y se limpia la URL
+    // antes de crear el cliente, para que supabase-js no confunda el «code» con el suyo.
+    let vueltaBanco = (() => {
+      const p = new URLSearchParams(location.search);
+      if (!p.has('state') || !(p.has('code') || p.has('error'))) return null;
+      history.replaceState(null, '', location.pathname + location.hash);
+      return { code: p.get('code'), state: p.get('state'), error: p.get('error_description') || p.get('error') };
+    })();
     const { createClient } = supabase;
     const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -1302,7 +1335,8 @@
           `Hola ${nombre} · <span id="headerDate"></span>`;
         document.getElementById('headerDate').textContent =
           `${DAY_NAMES[_now.getDay()]} ${_now.getDate()} ${MONTH_NAMES[_now.getMonth()].toLowerCase()}`;
-        loadData();
+        await loadData();
+        if (vueltaBanco) procesarVueltaBanco();
       } else {
         clearTimeout(inactivityTimer);
         showLoginScreen(true);
@@ -3029,6 +3063,7 @@ window.generarPDF = async function () {
       impReiniciar();
       const m = document.getElementById('importModal');
       m.classList.remove('hidden'); m.classList.add('flex');
+      comprobarBanco();
     }
     function closeImportModal() {
       const m = document.getElementById('importModal');
@@ -3057,6 +3092,13 @@ window.generarPDF = async function () {
         return;
       }
       if (!movs.length) { estado.textContent = 'No he encontrado movimientos en este PDF. ¿Es un extracto de CaixaBank / imagin?'; return; }
+      prepararImportacion(movs, 'pdf');
+    }
+
+    // Movimientos [{ concepto, date, importe (+ingreso / -cargo) }] del PDF o del banco → listas a revisar
+    let impOrigen = 'pdf';
+    function prepararImportacion(movs, origen) {
+      impOrigen = origen;
       const ingresos = movs.filter(m => m.importe > 0).map(m => ({ ...m, amount: Math.round(m.importe * 100) / 100 }));
       const gastos = movs.filter(m => m.importe < 0).map(m => ({ ...m, amount: Math.round(-m.importe * 100) / 100 }));
       // Cargos devueltos: un ingreso con el mismo concepto e importe anula un cargo (y no se ofrece como ingreso)
@@ -3081,11 +3123,20 @@ window.generarPDF = async function () {
         const e = expenses.find(e => !usados.has(e.id) && e.date === g.date && Math.abs(e.amount - g.amount) < 0.005);
         if (e) { usados.add(e.id); g.existe = true; }
       });
+      // Puede que ya esté: mismo importe con 1-3 días de diferencia (el banco y tú podéis poner fechas distintas).
+      // Solo avisa; se deja marcado porque también puede ser un cargo que se repite.
+      const dias = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
+      gastos.forEach(g => {
+        if (g.existe || g.devuelto) return;
+        const e = expenses.find(e => !usados.has(e.id) && Math.abs(e.amount - g.amount) < 0.005 && dias(e.date, g.date) <= 3);
+        if (e) { usados.add(e.id); g.quizas = e.date; }
+      });
       impMovs = gastos.map(g => ({ ...g, desc: conceptoBonito(g.concepto) + (g.veces ? ` (×${g.veces})` : ''),
         note: g.veces ? `${g.veces} cargos de ${fmt(g.unidad)} €` : '', cat: categoriaPara(g.concepto), ok: !g.devuelto && !g.existe }));
       const tipos = leerLS(CLAVE_TIPO_INGRESO, {});
       impIngs = ingresos.filter(i => !i.devolucion).map(i => ({ ...i, desc: conceptoBonito(i.concepto), tipo: tipos[normalizar(i.concepto).trim()] || 'presupuesto', ok: false }));
       pintarImportacion();
+      document.getElementById('impVolver').textContent = origen === 'banco' ? 'Volver' : 'Elegir otro archivo';
       document.getElementById('impPaso1').classList.add('hidden');
       document.getElementById('impPaso2').classList.remove('hidden');
     }
@@ -3093,7 +3144,10 @@ window.generarPDF = async function () {
     function filaImportacion(x, k, esIngreso) {
       const [, m, d] = x.date.split('-');
       const yaEsta = esIngreso ? ingresoYaEsta(x) : x.existe;
-      const aviso = yaEsta ? '<span class="imp-aviso">Ya lo tienes</span>' : x.devuelto ? '<span class="imp-aviso">Devuelto</span>' : '';
+      const [, qm, qd] = (x.quizas || '').split('-');
+      const aviso = yaEsta ? '<span class="imp-aviso">Ya lo tienes</span>'
+        : x.devuelto ? '<span class="imp-aviso">Devuelto</span>'
+        : !esIngreso && x.quizas ? `<span class="imp-aviso">¿Ya lo tienes? Hay uno igual el ${qd}/${qm}</span>` : '';
       const selector = esIngreso
         ? `<select aria-label="Qué hacer con el ingreso" onchange="impCambia('${k}', 'tipo', this.value)">
              <option value="presupuesto"${x.tipo === 'presupuesto' ? ' selected' : ''}>Sumar al presupuesto</option>
@@ -3120,7 +3174,7 @@ window.generarPDF = async function () {
       const selG = impMovs.filter(g => g.ok), selI = impIngs.filter(x => x.ok);
       const plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
       document.getElementById('impResumen').textContent =
-        `${plural(impMovs.length, 'gasto')} y ${plural(impIngs.length, 'ingreso')} en el extracto. Revisa la categoría de cada gasto.`;
+        `${plural(impMovs.length, 'gasto')} y ${plural(impIngs.length, 'ingreso')} ${impOrigen === 'banco' ? 'en tu cuenta' : 'en el extracto'}. Revisa la categoría de cada gasto.`;
       const partes = [];
       if (selG.length) partes.push(`${plural(selG.length, 'gasto')} · ${fmt(selG.reduce((s, g) => s + g.amount, 0))} €`);
       if (selI.length) partes.push(plural(selI.length, 'ingreso'));
@@ -3201,6 +3255,122 @@ window.generarPDF = async function () {
         showToast('Error al importar el extracto', true);
         pintarResumenImportacion();
       }
+    }
+
+    // ── CONEXIÓN CON EL BANCO (Enable Banking vía Edge Function «banco») ──
+    // La función guarda la sesión del banco y firma las llamadas; aquí solo se pide y se pinta.
+    const BANCO_REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
+    const CLAVE_BANCO_STATE = 'gastos_banco_state';
+    const fechaCorta = iso => { const [y, m, d] = iso.slice(0, 10).split('-'); return `${d}/${m}/${y}`; };
+    let bancoNombre = 'tu banco';   // lo dice la función (secreto EB_BANCO o el banco vinculado)
+
+    async function llamarBanco(accion, datos = {}) {
+      const { data, error } = await db.functions.invoke('banco', { body: { accion, ...datos } });
+      if (error) {
+        let info = {};
+        try { info = await error.context.json(); } catch {}
+        const e = new Error(info.error || error.message);
+        const sinFuncion = error.name === 'FunctionsFetchError' || error.name === 'FunctionsRelayError' || error.context?.status === 404;
+        e.codigo = info.codigo || (sinFuncion ? 'sin_funcion' : 'error');
+        throw e;
+      }
+      return data;
+    }
+
+    function pintarBanco(estado) {
+      const txt = document.getElementById('bancoEstado');
+      const btn = document.getElementById('bancoConectar');
+      const traer = document.getElementById('bancoTraer');
+      btn.classList.add('hidden'); traer.classList.add('hidden');
+      if (estado?.banco) { bancoNombre = estado.banco; document.getElementById('bancoNombre').textContent = estado.banco; }
+      if (!estado) { txt.textContent = 'Comprobando la conexión…'; return; }
+      if (estado.error) {
+        txt.textContent = estado.error === 'sin_funcion' ? 'La conexión con el banco aún no está configurada.' : 'No se pudo comprobar la conexión.';
+        return;
+      }
+      if (estado.conectado) {
+        const cuentas = (estado.cuentas || []).join(', ');
+        txt.textContent = `Conectado${cuentas ? ' · ' + cuentas : ''}${estado.valido_hasta ? ' · permiso hasta el ' + fechaCorta(estado.valido_hasta) : ''}`;
+        traer.classList.remove('hidden');
+        // Desde: unos días antes del último sync (lo repetido sale como «Ya lo tienes») o el día 1 del mes
+        const desde = document.getElementById('bancoDesde');
+        if (!desde.value) {
+          const d = estado.ultimo_sync ? new Date(estado.ultimo_sync + 'T12:00:00') : null;
+          if (d) d.setDate(d.getDate() - 5);
+          desde.value = d ? isoLocal(d) : currentMonth + '-01';
+        }
+        desde.max = isoLocal(new Date());
+        return;
+      }
+      txt.textContent = estado.caducado ? 'El permiso del banco ha caducado. Renuévalo para seguir trayendo movimientos.' : 'Trae tus movimientos sin descargar ningún PDF.';
+      btn.textContent = estado.caducado ? 'Renovar' : 'Conectar';
+      btn.classList.remove('hidden');
+    }
+
+    async function comprobarBanco() {
+      pintarBanco(null);
+      try { pintarBanco(await llamarBanco('estado')); }
+      catch (err) { console.error(err); pintarBanco({ error: err.codigo }); }
+    }
+
+    async function conectarBanco() {
+      const btn = document.getElementById('bancoConectar');
+      btn.disabled = true; btn.textContent = 'Abriendo el banco…';
+      try {
+        const state = 'gastos-' + crypto.randomUUID();
+        guardarLS(CLAVE_BANCO_STATE, state);
+        const { url } = await llamarBanco('conectar', { redirect_url: BANCO_REDIRECT, state });
+        location.href = url;
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo abrir la conexión con el banco', true);
+        btn.disabled = false; btn.textContent = 'Conectar';
+      }
+    }
+
+    // Al volver del banco con ?code=…: se cierra la vinculación y se abre el importador
+    async function procesarVueltaBanco() {
+      const v = vueltaBanco; vueltaBanco = null;
+      if (!v) return;
+      if (v.error || !v.code) { showToast('El banco no autorizó la conexión', true); return; }
+      // Si el móvil abrió la vuelta en otro navegador no habrá state guardado; entonces basta con que sea nuestro
+      const esperado = leerLS(CLAVE_BANCO_STATE, null);
+      guardarLS(CLAVE_BANCO_STATE, null);
+      if (esperado ? esperado !== v.state : !String(v.state).startsWith('gastos-')) {
+        showToast('La respuesta del banco no coincide. Vuelve a conectar.', true); return;
+      }
+      showToast('Terminando la conexión con el banco…');
+      try {
+        await llamarBanco('sesion', { code: v.code });
+        showToast('Banco conectado');
+        openImportModal();
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo completar la conexión con el banco', true);
+      }
+    }
+
+    async function traerMovimientosBanco() {
+      const desde = document.getElementById('bancoDesde').value;
+      const estado = document.getElementById('impEstado');
+      if (!desde) { estado.textContent = 'Elige desde qué fecha traer los movimientos.'; return; }
+      estado.textContent = `Pidiendo los movimientos a ${bancoNombre}…`;
+      try {
+        const { movimientos } = await llamarBanco('movimientos', { desde });
+        if (!movimientos?.length) { estado.textContent = `No hay movimientos desde el ${fechaCorta(desde)}.`; return; }
+        estado.textContent = '';
+        prepararImportacion(movimientos.map(m => ({ concepto: m.concepto, date: m.date, importe: Number(m.importe) })), 'banco');
+      } catch (err) {
+        console.error(err);
+        if (err.codigo === 'caducado' || err.codigo === 'sin_conexion') { estado.textContent = ''; pintarBanco({ caducado: true }); }
+        else estado.textContent = 'No se pudieron traer los movimientos. Prueba otra vez en un rato.';
+      }
+    }
+
+    async function desconectarBanco() {
+      if (!confirm(`¿Desconectar ${bancoNombre}? Dejarás de poder traer movimientos hasta que vuelvas a conectarlo.`)) return;
+      try { await llamarBanco('desconectar'); pintarBanco({ conectado: false }); showToast('Banco desconectado'); }
+      catch (err) { console.error(err); showToast('No se pudo desconectar', true); }
     }
 
     // ── AJUSTAR TOTAL AHORRADO ──────────────────────────────────────
