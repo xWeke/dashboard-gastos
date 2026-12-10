@@ -96,6 +96,50 @@
     html.dark .shadow-lg { box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .7); }
     .modal-bg { background: rgba(0, 0, 0, .4); }
     .modal-inner { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    /* Gráficas */
+    .graf-rejilla { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 640px) { .graf-rejilla { grid-template-columns: 1fr 1fr; } .graf-ancha { grid-column: 1 / -1; } }
+    .graf-card { padding: 20px; min-width: 0; }
+    .graf-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .graf-tit { font-size: 17px; font-weight: 600; color: var(--t1); }
+    .graf-sub { font-size: 12px; color: var(--tenue); white-space: nowrap; }
+    .graf-nota { font-size: 13px; color: var(--suave); margin-top: 4px; }
+    .graf-nota b { color: var(--t1); font-weight: 600; }
+    .graf-nota b.verde { color: var(--acento); }
+    .graf-caja { position: relative; margin-top: 14px; }
+    .graf-vacio { font-size: 13px; color: var(--tenue); padding: 18px 0 6px; text-align: center; }
+    /* Calendario de calor */
+    .cal-rejilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-dias { margin-top: 14px; margin-bottom: 5px; }
+    .cal-dias span { font-size: 11px; color: var(--tenue); text-align: center; }
+    .cal-dia { aspect-ratio: 1; border-radius: 9px; border: 0; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--t2);
+      background: color-mix(in srgb, var(--graf-linea) calc(var(--t, 0) * 85%), var(--panel-2)); display: flex; align-items: center; justify-content: center; }
+    .cal-dia.oscuro { color: var(--panel); font-weight: 600; }
+    .cal-dia.hoy { box-shadow: inset 0 0 0 2px var(--acento); }
+    .cal-dia.futuro { opacity: .45; }
+    .cal-dia.elegido { outline: 2px solid var(--t1); outline-offset: 1px; }
+    .cal-leyenda { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 10px; font-size: 11px; color: var(--tenue); }
+    .cal-leyenda i { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--graf-linea) calc(var(--t) * 85%), var(--panel-2)); }
+    .cal-leyenda span:first-child { margin-right: 2px; } .cal-leyenda span:last-child { margin-left: 2px; }
+    /* Comparativa por categoría (barras divergentes) */
+    .comp-fila { display: grid; grid-template-columns: 96px 1fr 78px; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; }
+    .comp-fila .et { color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .comp-fila .val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .comp-fila .val.baja { color: var(--acento); }
+    .comp-pista { position: relative; height: 8px; }
+    .comp-pista::before { content: ''; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--linea-fuerte); }
+    .comp-pista i { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: var(--graf-linea); min-width: 3px; }
+    .comp-pista i.baja { background: var(--acento); }
+    /* Ranking */
+    .rank-fila { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+    .rank-fila + .rank-fila { border-top: 1px solid var(--linea); }
+    .rank-n { width: 18px; font-size: 13px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+    .rank-fila .barra-fina { margin-top: 6px; }
+    /* Fijos y variables */
+    .fijos-barra { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--panel-2); margin: 14px 0 12px; }
+    .fijos-barra i { display: block; height: 100%; }
+    .fijos-leyenda { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .fijos-leyenda .pt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
     /* Importar extracto */
     .imp-zona { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 16px; border: 1.5px dashed var(--linea-fuerte); border-radius: 18px; cursor: pointer; }
     .imp-zona .ico { width: 48px; height: 48px; border-radius: 50%; background: var(--circulo); color: var(--acento); display: flex; align-items: center; justify-content: center; }
@@ -588,22 +632,54 @@
 
     <!-- ═══ GRÁFICAS ═══ -->
     <section id="sec-graficas" class="seccion hidden">
-      <h2 class="text-base font-semibold text-gray-800 mb-3">Evolución</h2>
-      <!-- CHARTS ROW -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="card p-5 shadow-sm">
-          <div class="flex justify-between items-center mb-4">
-            <span class="text-sm font-semibold text-gray-800">Tendencia</span>
-            <span class="text-xs text-gray-400">Últimos 4 meses</span>
-          </div>
-          <canvas id="trendChart" height="100"></canvas>
+      <h2 class="text-base font-semibold text-gray-800 mb-3">Este mes</h2>
+      <div class="graf-rejilla">
+        <div class="card graf-card">
+          <div class="graf-cab"><span class="graf-tit">Ritmo del mes</span><span class="graf-sub" id="ritmoSub"></span></div>
+          <p class="graf-nota" id="ritmoNota"></p>
+          <div class="graf-caja" style="height:210px"><canvas id="gRitmo"></canvas></div>
         </div>
-        <div class="card p-5 shadow-sm">
-          <div class="flex justify-between items-center mb-4">
-            <span class="text-sm font-semibold text-gray-800">Día a día</span>
-            <span class="text-xs text-gray-400" id="dailyLabel">Este mes</span>
-          </div>
-          <canvas id="dailyChart" height="100"></canvas>
+        <div class="card graf-card">
+          <div class="graf-cab"><span class="graf-tit">Calendario</span><span class="graf-sub" id="calSub"></span></div>
+          <p class="graf-nota" id="calNota">Toca un día para ver lo que gastaste.</p>
+          <div class="cal-rejilla cal-dias"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+          <div class="cal-rejilla" id="calRejilla"></div>
+          <div class="cal-leyenda"><span>Menos</span><i style="--t:0"></i><i style="--t:.3"></i><i style="--t:.6"></i><i style="--t:1"></i><span>Más</span></div>
+        </div>
+        <div class="card graf-card">
+          <div class="graf-cab"><span class="graf-tit">Día a día</span><span class="graf-sub" id="dailyLabel">Este mes</span></div>
+          <div class="graf-caja" style="height:170px"><canvas id="dailyChart"></canvas></div>
+        </div>
+        <div class="card graf-card">
+          <div class="graf-cab"><span class="graf-tit">Frente al mes anterior</span><span class="graf-sub" id="compSub"></span></div>
+          <p class="graf-nota" id="compNota"></p>
+          <div id="compCats"></div>
+        </div>
+        <div class="card graf-card">
+          <div class="graf-cab"><span class="graf-tit">Dónde más gastas</span><span class="graf-sub" id="rankSub"></span></div>
+          <div id="rankLista"></div>
+        </div>
+        <div class="card graf-card">
+          <div class="graf-cab"><span class="graf-tit">Fijos y variables</span><span class="graf-sub" id="fijosSub"></span></div>
+          <div id="fijosCaja"></div>
+        </div>
+      </div>
+
+      <h2 class="text-base font-semibold text-gray-800 mt-7 mb-3">Evolución</h2>
+      <div class="graf-rejilla">
+        <div class="card graf-card graf-ancha">
+          <div class="graf-cab"><span class="graf-tit">Mes a mes</span><span class="graf-sub">Últimos 12 meses</span></div>
+          <p class="graf-nota" id="mesesNota"></p>
+          <div class="graf-caja" style="height:230px"><canvas id="gMeses"></canvas></div>
+        </div>
+        <div class="card graf-card">
+          <div class="graf-cab"><span class="graf-tit">Categorías en el tiempo</span><span class="graf-sub">Últimos 6 meses</span></div>
+          <div class="graf-caja" style="height:260px"><canvas id="gCatsTiempo"></canvas></div>
+        </div>
+        <div class="card graf-card">
+          <div class="graf-cab"><span class="graf-tit">Por día de la semana</span><span class="graf-sub">Media, últimos 3 meses</span></div>
+          <p class="graf-nota" id="semanaNota"></p>
+          <div class="graf-caja" style="height:190px"><canvas id="gSemana"></canvas></div>
         </div>
       </div>
     </section>
@@ -654,6 +730,12 @@
         <button type="button" onclick="openAjusteModal()" class="enlace-sec">Ajustar total</button>
       </div>
       <div id="savingsTotal" class="num cifra-grande mt-1">0,00 €</div>
+    </div>
+
+    <div id="ahorroEvolCard" class="card graf-card hidden">
+      <div class="graf-cab"><span class="graf-tit">Evolución del ahorro</span><span class="graf-sub">Últimos 12 meses</span></div>
+      <p class="graf-nota" id="ahorroEvolNota"></p>
+      <div class="graf-caja" style="height:190px"><canvas id="gAhorroEvol"></canvas></div>
     </div>
 
     <div>
@@ -1302,6 +1384,7 @@
     async function dbSaveBudget(month, amount) {
       const { error } = await db.from('budget').upsert({ month, amount, user_id: currentUser.id });
       if (error) throw error;
+      presupuestosMes[month] = amount;
     }
 
     async function dbLoadBudget(month) {
@@ -1345,6 +1428,7 @@
         if (expErr) throw expErr;
         expenses      = (expData || []).map(e => ({ ...e, desc: e.description }));
         BUDGET_TOTAL  = await dbLoadBudget(currentMonth);
+        try { presupuestosMes = await dbLoadBudgets(); } catch (_) {}
         fixedExpenses = await dbLoadFixedExpenses();
         await generatePendingFixedExpenses();
         savings = await dbLoadSavings();
@@ -1409,51 +1493,327 @@
         : lista.map(c => filaCategoria(c, base, texto)).join('');
     }
 
-    // ── TREND CHART ──────────────────────────────────────────────────
-    let trendChartInst;
-    function renderTrend() {
-      const months = [], labels = [];
-      for (let i = 3; i >= 0; i--) {
-        const d = new Date(_now.getFullYear(), _now.getMonth() - i, 1);
-        months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);
-        labels.push(MONTH_NAMES[d.getMonth()].slice(0,3));
-      }
-      const data = months.map(m => expenses.filter(e => e.date.startsWith(m) && e.amount > 0).reduce((s,e) => s+e.amount, 0));
-      const ctx  = document.getElementById('trendChart').getContext('2d');
-      if (trendChartInst) trendChartInst.destroy();
-      trendChartInst = new Chart(ctx, {
-        type: 'line',
-        data: { labels, datasets: [{ data, borderColor: colorTema('--graf-linea'), backgroundColor: colorTema('--graf-area'), fill: true, tension: 0.35, pointBackgroundColor: colorTema('--graf-linea'), pointRadius: 3, pointHoverRadius: 6, borderWidth: 2 }] },
-        options: {
-          plugins: { legend: { display: false } },
-          scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, color: colorTema('--tenue') } }, y: { display: false } },
-          animation: { duration: 600 }
+    // ── GRÁFICAS ─────────────────────────────────────────────────────
+    // Todas se refieren al mes elegido en la cabecera. «Gastado» excluye la categoría Ahorro
+    // (igual que el resumen) y «ahorrado» son los movimientos de savings sin los ajustes.
+    // Las de Chart.js solo se pintan con la sección visible (oculta no tienen tamaño).
+    const graficas = {};
+    function pintaGrafica(id, config) {
+      if (graficas[id]) graficas[id].destroy();
+      const c = document.getElementById(id);
+      if (c) graficas[id] = new Chart(c.getContext('2d'), config);
+    }
+    function conAlfa(color, a) {
+      const h = color.replace('#', '');
+      const f = h.length === 3 ? h.split('').map(x => x + x).join('') : h;
+      const n = parseInt(f, 16);
+      return `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, ${a})`;
+    }
+    const esGasto = e => e.amount > 0 && e.cat !== 'ahorro';
+    const gastosDelMes = m => expenses.filter(e => esGasto(e) && e.date.startsWith(m));
+    const sumaImportes = lista => lista.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const ahorradoDelMes = m => savings.filter(s => s.date && s.date.startsWith(m) && s.tipo !== 'ajuste').reduce((t, s) => t + Number(s.amount || 0), 0);
+    function mesDesplazado(m, delta) {
+      const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    const diasDelMes = m => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
+    const nombreMes = (m, corto) => { const n = MONTH_NAMES[+m.slice(5, 7) - 1]; return corto ? n.slice(0, 3) : n; };
+    const fmtCorto = v => Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })}k €` : `${Math.round(v)} €`;
+    const fmtEntero = v => `${fmt(Math.round(v)).replace(/,00$/, '')} €`;
+    // Presupuesto de cada mes (tabla budget); el del mes elegido es BUDGET_TOTAL
+    let presupuestosMes = {};
+    async function dbLoadBudgets() {
+      const { data, error } = await db.from('budget').select('month, amount');
+      if (error) throw error;
+      return Object.fromEntries((data || []).map(b => [b.month, Number(b.amount) || 0]));
+    }
+    const presupuestoDe = m => m === currentMonth ? BUDGET_TOTAL : (presupuestosMes[m] || 0);
+    // Hasta qué día del mes hay datos «reales» (mes actual: hoy; pasado: todo; futuro: nada)
+    function diasTranscurridos(m) {
+      const hoy = isoLocal(new Date());
+      if (m === hoy.slice(0, 7)) return +hoy.slice(8);
+      return m < hoy.slice(0, 7) ? diasDelMes(m) : 0;
+    }
+    function opcionesBase(extra = {}) {
+      const tenue = colorTema('--tenue');
+      return {
+        maintainAspectRatio: false,
+        animation: { duration: 400 },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: c => `${c.dataset.label ? c.dataset.label + ': ' : ''}${fmt(c.parsed.y ?? 0)} €` } },
+        },
+        scales: {
+          x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 }, color: tenue, maxRotation: 0, autoSkipPadding: 8 } },
+          y: { grid: { color: colorTema('--linea') }, border: { display: false }, beginAtZero: true,
+               ticks: { font: { size: 10 }, color: tenue, maxTicksLimit: 4, callback: fmtCorto } },
+        },
+        ...extra,
+      };
+    }
+    const leyenda = () => ({ display: true, position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded', padding: 14, font: { size: 11 }, color: colorTema('--suave') } });
+
+    // Las HTML se pintan siempre; las de Chart.js solo si la sección está a la vista
+    function renderGraficas(month) {
+      renderComparativa(month);
+      renderRanking(month);
+      renderFijos(month);
+      renderCalendario(month);
+      const visible = seccionActual === 'graficas' && !document.getElementById('gastosView').classList.contains('hidden');
+      if (!visible) return;
+      renderRitmo(month);
+      renderDaily(month);
+      renderMeses(month);
+      renderCatsTiempo(month);
+      renderSemana(month);
+    }
+
+    // 1) Ritmo del mes: gasto acumulado frente al ritmo ideal del presupuesto y al mes anterior
+    function acumulado(m, n) {
+      const porDia = Array(n).fill(0);
+      gastosDelMes(m).forEach(e => { const d = +e.date.slice(8) - 1; if (d < n) porDia[d] += e.amount; });
+      let a = 0;
+      return porDia.map(v => (a += v));
+    }
+    function renderRitmo(month) {
+      const n = diasDelMes(month), hasta = diasTranscurridos(month);
+      const dias = Array.from({ length: n }, (_, i) => i + 1);
+      const este = acumulado(month, n).map((v, i) => i < hasta ? Math.round(v * 100) / 100 : null);
+      const prev = mesDesplazado(month, -1), nPrev = diasDelMes(prev);
+      const accPrev = acumulado(prev, nPrev);
+      const anterior = dias.map(d => accPrev[Math.min(d, nPrev) - 1]);
+      const ppto = presupuestoDe(month);
+      document.getElementById('ritmoSub').textContent = `${nombreMes(month)} ${month.slice(0, 4)}`;
+
+      // Frase resumen: frente al ritmo ideal y frente al mes anterior el mismo día
+      const notas = [];
+      if (hasta > 0) {
+        const llevo = este[hasta - 1];
+        if (ppto > 0) {
+          const dif = llevo - ppto * hasta / n;
+          notas.push(Math.abs(dif) < 1 ? 'Vas justo al ritmo del presupuesto.'
+            : `Vas <b class="${dif < 0 ? 'verde' : ''}">${fmtEntero(Math.abs(dif))} ${dif < 0 ? 'por debajo' : 'por encima'}</b> del ritmo del presupuesto.`);
         }
+        const difPrev = llevo - anterior[hasta - 1];
+        if (accPrev[nPrev - 1] > 0)
+          notas.push(`${fmtEntero(Math.abs(difPrev))} ${difPrev >= 0 ? 'más' : 'menos'} que en ${nombreMes(prev).toLowerCase()} a estas alturas.`);
+      }
+      document.getElementById('ritmoNota').innerHTML = notas.join(' ') || 'Aún no hay gastos este mes.';
+
+      const linea = colorTema('--graf-linea');
+      const datasets = [
+        { label: nombreMes(month), data: este, borderColor: linea, backgroundColor: colorTema('--graf-area'), fill: true, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, tension: .25 },
+        { label: nombreMes(prev), data: anterior, borderColor: colorTema('--graf-barra'), borderWidth: 2, pointRadius: 0, pointHoverRadius: 3, tension: .25 },
+      ];
+      if (ppto > 0) datasets.push({ label: 'Ritmo ideal', data: dias.map(d => Math.round(ppto * d / n * 100) / 100), borderColor: colorTema('--acento'), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0 });
+      const o = opcionesBase();
+      o.plugins.legend = leyenda();
+      o.scales.x.ticks.maxTicksLimit = 8;
+      pintaGrafica('gRitmo', { type: 'line', data: { labels: dias, datasets }, options: o });
+    }
+
+    // 2) Calendario de calor: cada día más oscuro cuanto más se gastó
+    let calElegido = null;
+    function renderCalendario(month) {
+      const n = diasDelMes(month), hasta = diasTranscurridos(month);
+      const porDia = Array(n).fill(0), cuantos = Array(n).fill(0);
+      gastosDelMes(month).forEach(e => { const d = +e.date.slice(8) - 1; porDia[d] += e.amount; cuantos[d]++; });
+      const max = Math.max(...porDia, 0);
+      const hueco = (new Date(+month.slice(0, 4), +month.slice(5, 7) - 1, 1).getDay() + 6) % 7;
+      const hoy = isoLocal(new Date());
+      let html = '<span></span>'.repeat(hueco);
+      for (let d = 1; d <= n; d++) {
+        const t = max ? porDia[d - 1] / max : 0;
+        const fecha = `${month}-${String(d).padStart(2, '0')}`;
+        const clases = ['cal-dia', t > .5 ? 'oscuro' : '', fecha === hoy ? 'hoy' : '', d > hasta ? 'futuro' : '', calElegido === fecha ? 'elegido' : ''].filter(Boolean).join(' ');
+        html += `<button type="button" class="${clases}" style="--t:${porDia[d - 1] ? (0.12 + 0.88 * t).toFixed(2) : 0}" onclick="elegirDiaCal('${fecha}')" aria-label="${d}: ${fmt(porDia[d - 1])} €">${d}</button>`;
+      }
+      document.getElementById('calRejilla').innerHTML = html;
+      const conGasto = porDia.filter(v => v > 0).length;
+      document.getElementById('calSub').textContent = conGasto ? `${conGasto} día${conGasto === 1 ? '' : 's'} con gasto` : '';
+      if (calElegido && calElegido.startsWith(month)) {
+        const i = +calElegido.slice(8) - 1;
+        const f = new Date(calElegido + 'T12:00');
+        document.getElementById('calNota').innerHTML = `${DAY_NAMES[f.getDay()][0].toUpperCase() + DAY_NAMES[f.getDay()].slice(1)} ${i + 1}: <b>${fmt(porDia[i])} €</b>${cuantos[i] ? ` · ${cuantos[i]} movimiento${cuantos[i] === 1 ? '' : 's'}` : ''}`;
+      } else {
+        const iMax = porDia.indexOf(max);
+        document.getElementById('calNota').innerHTML = max ? `El día que más: el <b>${iMax + 1}</b>, con <b>${fmt(max)} €</b>. Toca un día para verlo.` : 'Aún no hay gastos este mes.';
+      }
+    }
+    function elegirDiaCal(fecha) { calElegido = calElegido === fecha ? null : fecha; renderCalendario(currentMonth); }
+
+    // 3) Día a día (barras; hoy en verde)
+    function renderDaily(month) {
+      const n = diasDelMes(month), hoy = isoLocal(new Date());
+      const dias = Array.from({ length: n }, (_, i) => i + 1);
+      const data = Array(n).fill(0);
+      gastosDelMes(month).forEach(e => { data[+e.date.slice(8) - 1] += e.amount; });
+      document.getElementById('dailyLabel').textContent = `${nombreMes(month)} ${month.slice(0, 4)}`;
+      const o = opcionesBase({ interaction: { mode: 'nearest', intersect: true } });
+      o.scales.x.ticks.maxTicksLimit = 10;
+      pintaGrafica('dailyChart', {
+        type: 'bar',
+        data: { labels: dias, datasets: [{ data, backgroundColor: dias.map(d => `${month}-${String(d).padStart(2, '0')}` === hoy ? colorTema('--acento') : colorTema('--graf-linea')), borderRadius: 3, borderSkipped: false, maxBarThickness: 14 }] },
+        options: o,
       });
     }
 
-    // ── DAILY CHART ──────────────────────────────────────────────────
-    let dailyChartInst;
-    function renderDaily(month) {
-      const days = [], data = [];
-      const daysInMonth = new Date(month.split('-')[0], month.split('-')[1], 0).getDate();
-      for (let d = 1; d <= daysInMonth; d++) {
-        const ds = `${month}-${String(d).padStart(2,'0')}`;
-        days.push(d);
-        data.push(expenses.filter(e => e.date === ds && e.amount > 0).reduce((s,e) => s+e.amount, 0));
-      }
-      const [y,m] = month.split('-');
-      document.getElementById('dailyLabel').textContent = `${MONTH_NAMES[parseInt(m)-1]} ${y}`;
-      const ctx = document.getElementById('dailyChart').getContext('2d');
-      if (dailyChartInst) dailyChartInst.destroy();
-      dailyChartInst = new Chart(ctx, {
+    // 4) Frente al mes anterior, por categoría (barras divergentes: sube en negro, baja en verde)
+    function renderComparativa(month) {
+      // Si el mes está en curso se compara con los mismos días del anterior (1 al día de hoy)
+      const prev = mesDesplazado(month, -1);
+      const hasta = diasTranscurridos(month), enCurso = hasta < diasDelMes(month);
+      const delAnterior = gastosDelMes(prev).filter(e => !enCurso || +e.date.slice(8) <= hasta);
+      const a = {}, b = {};
+      gastosDelMes(month).forEach(e => a[e.cat] = (a[e.cat] || 0) + e.amount);
+      delAnterior.forEach(e => b[e.cat] = (b[e.cat] || 0) + e.amount);
+      const filas = Object.keys(CATEGORIES).map(k => ({ k, dif: (a[k] || 0) - (b[k] || 0) }))
+        .filter(f => Math.abs(f.dif) >= 0.5).sort((x, y) => Math.abs(y.dif) - Math.abs(x.dif)).slice(0, 8);
+      const total = sumaImportes(gastosDelMes(month)) - sumaImportes(delAnterior);
+      const contra = `${nombreMes(prev).toLowerCase()}${enCurso ? ` (del 1 al ${hasta})` : ''}`;
+      document.getElementById('compSub').textContent = `vs ${nombreMes(prev).toLowerCase()}`;
+      document.getElementById('compNota').innerHTML = filas.length
+        ? `En total, <b class="${total < 0 ? 'verde' : ''}">${total < 0 ? '−' : '+'}${fmt(Math.abs(total))} €</b> respecto a ${contra}. Negro: gastas más; verde: gastas menos.`
+        : '';
+      const max = Math.max(...filas.map(f => Math.abs(f.dif)), 1);
+      document.getElementById('compCats').innerHTML = filas.length ? filas.map(f => {
+        const w = Math.abs(f.dif) / max * 50, baja = f.dif < 0;
+        return `<div class="comp-fila"><span class="et">${CATEGORIES[f.k].label}</span>
+          <span class="comp-pista"><i class="${baja ? 'baja' : ''}" style="${baja ? `right:50%` : `left:50%`};width:${w}%"></i></span>
+          <span class="val${baja ? ' baja' : ''}">${baja ? '−' : '+'}${fmt(Math.abs(f.dif))} €</span></div>`;
+      }).join('') : '<div class="graf-vacio">Sin datos para comparar</div>';
+    }
+
+    // 5) Dónde más gastas: descripciones con más gasto del mes
+    function renderRanking(month) {
+      const grupos = {};
+      gastosDelMes(month).forEach(e => {
+        const nombre = String(e.desc || '').replace(/\s*\(×\d+\)\s*$/, '').trim() || CATEGORIES[e.cat]?.label || 'Sin descripción';
+        const k = normalizar(nombre);
+        const g = grupos[k] || (grupos[k] = { nombre, cat: e.cat, total: 0, veces: 0 });
+        g.total += e.amount; g.veces++;
+      });
+      const lista = Object.values(grupos).sort((x, y) => y.total - x.total).slice(0, 8);
+      const max = lista[0]?.total || 1;
+      document.getElementById('rankSub').textContent = `${nombreMes(month)} ${month.slice(0, 4)}`;
+      document.getElementById('rankLista').innerHTML = lista.length ? lista.map((g, i) => `
+        <div class="rank-fila">
+          <span class="rank-n">${i + 1}</span>
+          ${icoCat(CATEGORIES[g.cat] || CATEGORIES.otras, 'w-9 h-9')}
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-baseline gap-3">
+              <span class="text-[15px] text-gray-800 truncate">${esc(g.nombre)}</span>
+              <span class="num text-[15px] font-semibold text-gray-800 whitespace-nowrap">${fmt(g.total)} €</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="barra-fina flex-1"><div style="width:${g.total / max * 100}%"></div></div>
+              <span class="num text-[12px] text-gray-500 whitespace-nowrap mt-1.5">${g.veces} ${g.veces === 1 ? 'vez' : 'veces'}</span>
+            </div>
+          </div>
+        </div>`).join('') : '<div class="graf-vacio">Aún no hay gastos este mes</div>';
+    }
+
+    // 6) Fijos y variables: cuotas fijas y series recurrentes frente al resto
+    function renderFijos(month) {
+      const lista = gastosDelMes(month);
+      const fijos = sumaImportes(lista.filter(e => e.fixed_expense_id || e.recurring_group_id));
+      const variables = sumaImportes(lista) - fijos, total = fijos + variables;
+      document.getElementById('fijosSub').textContent = `${nombreMes(month)} ${month.slice(0, 4)}`;
+      if (!total) { document.getElementById('fijosCaja').innerHTML = '<div class="graf-vacio">Aún no hay gastos este mes</div>'; return; }
+      const pf = Math.round(fijos / total * 100);
+      document.getElementById('fijosCaja').innerHTML = `
+        <p class="graf-nota">El <b>${pf} %</b> de lo que gastas este mes son gastos fijos.</p>
+        <div class="fijos-barra"><i style="width:${fijos / total * 100}%;background:var(--graf-linea)"></i><i style="width:${variables / total * 100}%;background:var(--graf-barra)"></i></div>
+        <div class="fijos-leyenda">
+          <div><div class="text-[13px] text-gray-500"><span class="pt" style="background:var(--graf-linea)"></span>Fijos y recurrentes</div><div class="num text-[17px] font-semibold text-gray-900 mt-0.5">${fmt(fijos)} €</div></div>
+          <div><div class="text-[13px] text-gray-500"><span class="pt" style="background:var(--graf-barra)"></span>Día a día</div><div class="num text-[17px] font-semibold text-gray-900 mt-0.5">${fmt(variables)} €</div></div>
+        </div>`;
+    }
+
+    // 7) Mes a mes: gastado (negro) + ahorrado (verde) apilados y línea del presupuesto, 12 meses
+    function renderMeses(month) {
+      const meses = Array.from({ length: 12 }, (_, i) => mesDesplazado(month, i - 11));
+      const gastado = meses.map(m => Math.round(sumaImportes(gastosDelMes(m)) * 100) / 100);
+      const ahorrado = meses.map(m => Math.round(ahorradoDelMes(m) * 100) / 100);
+      const pptos = meses.map(m => presupuestoDe(m) || null);
+      const conGasto = gastado.filter(v => v > 0);
+      const media = conGasto.length ? sumaImportes(conGasto.map(amount => ({ amount }))) / conGasto.length : 0;
+      document.getElementById('mesesNota').innerHTML = media ? `De media gastas <b>${fmtEntero(media)}</b> al mes${ahorrado.some(v => v) ? ` y ahorras <b class="verde">${fmtEntero(sumaImportes(ahorrado.map(amount => ({ amount }))) / conGasto.length)}</b>` : ''}.` : '';
+      const o = opcionesBase();
+      o.plugins.legend = leyenda();
+      o.scales.x.stacked = true; o.scales.y.stacked = true;
+      pintaGrafica('gMeses', {
         type: 'bar',
-        data: { labels: days, datasets: [{ data, backgroundColor: days.map(d => `${month}-${String(d).padStart(2,'0')}` === isoLocal(new Date()) ? colorTema('--acento') : colorTema('--graf-barra')), borderRadius: 4, borderSkipped: false }] },
-        options: {
-          plugins: { legend: { display: false } },
-          scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, color: colorTema('--tenue'), maxTicksLimit: 10 } }, y: { display: false } },
-          animation: { duration: 500 }
-        }
+        data: {
+          labels: meses.map(m => nombreMes(m, true) + (m.endsWith('-01') ? ` ${m.slice(2, 4)}` : '')),
+          datasets: [
+            { label: 'Gastado', data: gastado, backgroundColor: meses.map(m => m === month ? colorTema('--graf-linea') : conAlfa(colorTema('--graf-linea'), .55)), borderRadius: 4, maxBarThickness: 26, stack: 's', order: 2 },
+            { label: 'Ahorrado', data: ahorrado, backgroundColor: colorTema('--acento'), borderRadius: 4, maxBarThickness: 26, stack: 's', order: 2 },
+            { label: 'Presupuesto', data: pptos, type: 'line', borderColor: colorTema('--suave'), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 2, pointBackgroundColor: colorTema('--suave'), spanGaps: true, order: 1 },
+          ],
+        },
+        options: o,
+      });
+    }
+
+    // 8) Categorías en el tiempo: las 5 con más gasto en 6 meses + «Resto», apiladas
+    function renderCatsTiempo(month) {
+      const meses = Array.from({ length: 6 }, (_, i) => mesDesplazado(month, i - 5));
+      const porCat = {};
+      meses.forEach((m, i) => gastosDelMes(m).forEach(e => { (porCat[e.cat] = porCat[e.cat] || Array(6).fill(0))[i] += e.amount; }));
+      const orden = Object.keys(porCat).sort((x, y) => sumaImportes(porCat[y].map(amount => ({ amount }))) - sumaImportes(porCat[x].map(amount => ({ amount }))));
+      const top = orden.slice(0, 5), resto = orden.slice(5);
+      const linea = colorTema('--graf-linea'), acento = colorTema('--acento');
+      const colores = [linea, acento, conAlfa(linea, .5), conAlfa(acento, .45), conAlfa(linea, .22)];
+      const datasets = top.map((k, i) => ({ label: CATEGORIES[k]?.label || k, data: porCat[k].map(v => Math.round(v * 100) / 100), backgroundColor: colores[i] }));
+      if (resto.length) datasets.push({ label: 'Resto', data: meses.map((_, i) => Math.round(resto.reduce((s, k) => s + porCat[k][i], 0) * 100) / 100), backgroundColor: colorTema('--graf-barra') });
+      datasets.forEach(d => Object.assign(d, { stack: 's', maxBarThickness: 34, borderColor: colorTema('--panel'), borderWidth: { top: 1.5 } }));
+      const o = opcionesBase();
+      o.plugins.legend = leyenda();
+      o.scales.x.stacked = true; o.scales.y.stacked = true;
+      pintaGrafica('gCatsTiempo', { type: 'bar', data: { labels: meses.map(m => nombreMes(m, true)), datasets }, options: o });
+    }
+
+    // 9) Por día de la semana: media de gasto de cada día en los últimos 3 meses (hasta hoy)
+    function renderSemana(month) {
+      const fin = new Date(+month.slice(0, 4), +month.slice(5, 7) - 1, diasTranscurridos(month) || diasDelMes(month));
+      const ini = new Date(+month.slice(0, 4), +month.slice(5, 7) - 3, 1);
+      const suma = Array(7).fill(0), veces = Array(7).fill(0);
+      for (const d = new Date(ini); d <= fin; d.setDate(d.getDate() + 1)) veces[(d.getDay() + 6) % 7]++;
+      const desde = isoLocal(ini), hasta = isoLocal(fin);
+      expenses.filter(e => esGasto(e) && e.date >= desde && e.date <= hasta)
+        .forEach(e => { suma[(new Date(e.date + 'T12:00').getDay() + 6) % 7] += e.amount; });
+      const media = suma.map((s, i) => veces[i] ? Math.round(s / veces[i] * 100) / 100 : 0);
+      const iMax = media.indexOf(Math.max(...media));
+      const nombres = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];
+      document.getElementById('semanaNota').innerHTML = media[iMax] > 0 ? `Los <b>${nombres[iMax]}</b> es cuando más gastas: <b>${fmt(media[iMax])} €</b> de media.` : '';
+      const o = opcionesBase({ interaction: { mode: 'nearest', intersect: true } });
+      pintaGrafica('gSemana', {
+        type: 'bar',
+        data: { labels: ['L', 'M', 'X', 'J', 'V', 'S', 'D'], datasets: [{ data: media, backgroundColor: media.map((_, i) => i === iMax ? colorTema('--acento') : colorTema('--graf-linea')), borderRadius: 5, maxBarThickness: 30 }] },
+        options: o,
+      });
+    }
+
+    // 10) Evolución del ahorro total (pestaña Ahorro): saldo al final de cada mes, 12 meses
+    function renderAhorroEvol() {
+      const card = document.getElementById('ahorroEvolCard');
+      card.classList.toggle('hidden', !savings.length);
+      if (!savings.length || document.getElementById('savingsView').classList.contains('hidden')) return;
+      const hoyMes = isoLocal(new Date()).slice(0, 7);
+      const meses = Array.from({ length: 12 }, (_, i) => mesDesplazado(hoyMes, i - 11));
+      const saldo = meses.map(m => Math.round(savings.filter(s => s.date && s.date.slice(0, 7) <= m).reduce((t, s) => t + Number(s.amount || 0), 0) * 100) / 100);
+      const dif = saldo[11] - saldo[0];
+      document.getElementById('ahorroEvolNota').innerHTML = dif
+        ? `En los últimos 12 meses tu ahorro ha ${dif > 0 ? 'crecido' : 'bajado'} <b class="${dif > 0 ? 'verde' : ''}">${fmt(Math.abs(dif))} €</b>.`
+        : '';
+      const acento = colorTema('--acento');
+      pintaGrafica('gAhorroEvol', {
+        type: 'line',
+        data: { labels: meses.map(m => nombreMes(m, true)), datasets: [{ label: 'Total', data: saldo, borderColor: acento, backgroundColor: conAlfa(acento, .12), fill: true, tension: .3, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4 }] },
+        options: opcionesBase({ scales: { ...opcionesBase().scales, y: { ...opcionesBase().scales.y, beginAtZero: false } } }),
       });
     }
 
@@ -1551,7 +1911,7 @@
       SECCIONES.forEach(s => document.getElementById('sec-' + s).classList.toggle('hidden', s !== sec));
       document.querySelectorAll('#navInferior [data-sec]').forEach(b => b.classList.toggle('activo', b.dataset.sec === sec));
       // Las gráficas se pintan al mostrarse: en una sección oculta no tienen tamaño
-      if (sec === 'graficas') { renderTrend(); renderDaily(currentMonth); }
+      if (sec === 'graficas') renderGraficas(currentMonth);
       window.scrollTo(0, 0);
     }
 
@@ -1639,8 +1999,7 @@
     // ── RENDER ALL ───────────────────────────────────────────────────
     function renderAll(month) {
       renderCategoryGrid(month);
-      renderTrend();
-      renderDaily(month);
+      renderGraficas(month);
       renderMovimientos(month);
       renderSummary(month);
       renderResumen(month);
@@ -2111,7 +2470,8 @@
       document.getElementById('iconSun').classList.toggle('hidden', !isDark);
       document.getElementById('darkLabel').textContent = isDark ? 'Modo claro' : 'Modo oscuro';
       document.getElementById('darkLabelLogin').textContent = isDark ? 'Modo claro' : 'Modo oscuro';
-      if (trendChartInst) renderAll(currentMonth); // las gráficas leen los colores del tema al pintarse
+      // las gráficas leen los colores del tema al pintarse (al arrancar aún no hay datos: se ignora)
+      try { renderAll(currentMonth); renderAhorroEvol(); } catch (_) {}
     }
     function toggleDark() {
       const isDark = !document.documentElement.classList.contains('dark');
@@ -2897,6 +3257,7 @@ window.generarPDF = async function () {
     }
 
     function renderSavings() {
+      renderAhorroEvol();
       const total = savings.reduce((s, x) => s + x.amount, 0);
       document.getElementById('savingsTotal').textContent = `${fmt(total)} €`;
       document.getElementById('savingsTotal').className = `num cifra-grande mt-1 ${total < 0 ? 'text-red-400' : ''}`;

@@ -103,8 +103,16 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   - `#sec-movimientos`: buscador + periodo y lista **agrupada por día** con total diario
     (`filaMovimiento()` pinta cada fila, también en el resumen). El buscador busca en todos los
     gastos de cualquier mes (descripción, nota o categoría, sin tildes).
-  - `#sec-graficas`: tendencia y día a día. Las gráficas se repintan al mostrar su sección
-    (en una sección oculta no tienen tamaño).
+  - `#sec-graficas` (`renderGraficas(month)`, todo sobre el mes elegido; «gastado» sin la categoría
+    Ahorro): **Este mes** → ritmo del mes (acumulado vs ritmo ideal del presupuesto vs mes anterior),
+    calendario de calor (HTML, `color-mix` con `--t`), día a día, frente al mes anterior por categoría
+    (barras divergentes HTML; si el mes está en curso compara con los mismos días), dónde más gastas
+    (ranking por descripción) y fijos/variables (`fixed_expense_id` o `recurring_group_id`).
+    **Evolución** → mes a mes 12 meses (gastado + ahorrado apilados, línea de presupuesto de
+    `presupuestosMes`, cargado con `dbLoadBudgets`), categorías en el tiempo (top 5 + resto, 6 meses)
+    y media por día de la semana (3 meses). Las de Chart.js (`pintaGrafica`) solo se pintan con la
+    sección visible (oculta no tienen tamaño); las HTML siempre.
+  - Pestaña Ahorro: «Evolución del ahorro» (saldo total a fin de cada mes, 12 meses, `renderAhorroEvol`).
 - Modo oscuro (`applyDark` / `toggleDark`), exportación a **Excel** y **PDF**.
 - **Importar extracto** (menú → `openImportModal`): PDF de movimientos de CaixaBank / imagin
   (filas «Concepto  dd/mm/aaaa  -1,25€  Saldo€»). Se lee en el navegador con **pdf.js 3.11.174**
