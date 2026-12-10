@@ -96,6 +96,20 @@
     html.dark .shadow-lg { box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .7); }
     .modal-bg { background: rgba(0, 0, 0, .4); }
     .modal-inner { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    /* Importar extracto */
+    .imp-zona { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 16px; border: 1.5px dashed var(--linea-fuerte); border-radius: 18px; cursor: pointer; }
+    .imp-zona .ico { width: 48px; height: 48px; border-radius: 50%; background: var(--circulo); color: var(--acento); display: flex; align-items: center; justify-content: center; }
+    .imp-zona .ico svg { width: 22px; height: 22px; }
+    .imp-fila { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; }
+    .imp-fila.apagada .imp-cuerpo, .imp-fila.apagada .imp-importe { opacity: .45; }
+    .imp-fila input[type=checkbox] { width: 20px; height: 20px; margin-top: 8px; accent-color: var(--tinta); flex-shrink: 0; }
+    .imp-desc { width: 100%; padding: 6px 8px; margin-left: -8px; border-radius: 8px; border: 1px solid transparent; background: transparent; font-size: 15px; color: var(--t1); outline: none; }
+    .imp-desc:focus { border-color: var(--linea-fuerte); background: var(--campo); }
+    .imp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--suave); }
+    .imp-meta select { font-size: 12px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--linea-fuerte); background: var(--campo); color: var(--t1); }
+    .imp-aviso { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--panel-2); color: var(--t2); }
+    .imp-pie { position: sticky; bottom: -24px; margin: 4px -24px -24px; padding: 12px 24px max(14px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--linea); }
+    .imp-importe { font-size: 15px; font-weight: 600; color: var(--t1); white-space: nowrap; margin-top: 6px; }
     html.dark .bg-emerald-50 { background-color: rgba(47, 224, 164, .12); }
     html.dark .bg-red-50 { background-color: rgba(255, 99, 105, .12); }
 
@@ -442,6 +456,10 @@
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5"/></svg>
               Gastos recurrentes
             </button>
+            <button onclick="openImportModal()" class="menu-item">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5zM14 3v5h5M12 18v-6m0 0l-2.5 2.5M12 12l2.5 2.5"/></svg>
+              Importar extracto
+            </button>
             <button onclick="openExportModal()" class="menu-item">
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               Exportar
@@ -704,6 +722,39 @@
           Guardar ajuste
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORTAR EXTRACTO (PDF del banco) -->
+  <div id="importModal" class="fixed inset-0 modal-bg z-50 hidden flex items-end sm:items-center justify-center">
+    <div class="modal-inner bg-white rounded-t-2xl sm:rounded-2xl p-6 w-full sm:max-w-lg shadow-xl">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="text-base font-semibold text-gray-800">Importar extracto</h3>
+        <button onclick="closeImportModal()" class="text-gray-400 hover:text-gray-600" aria-label="Cerrar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="impPaso1">
+        <p class="text-[13px] text-gray-500 mb-5">Sube el PDF de movimientos que descargas de CaixaBank / imagin. Se lee en tu dispositivo, no se envía a ningún sitio. Solo se añaden los <b>gastos</b>: los ingresos se ignoran.</p>
+        <label class="imp-zona">
+          <input id="impArchivo" type="file" accept="application/pdf,.pdf" class="sr-only" onchange="leerExtracto(this.files[0])" />
+          <span class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5zM14 3v5h5M12 18v-6m0 0l-2.5 2.5M12 12l2.5 2.5"/></svg></span>
+          <span class="text-[15px] font-semibold text-gray-800">Elegir PDF</span>
+        </label>
+        <div id="impEstado" class="text-[13px] text-gray-500 mt-3 text-center"></div>
+      </div>
+      <div id="impPaso2" class="hidden">
+        <div id="impResumen" class="text-[13px] text-gray-500 mb-2"></div>
+        <div class="flex gap-4 mb-1">
+          <button type="button" class="enlace-sec" onclick="impMarcarTodos(true)">Marcar todos</button>
+          <button type="button" class="enlace-sec" onclick="impMarcarTodos(false)">Desmarcar todos</button>
+        </div>
+        <div id="impLista" class="divide-y divide-gray-100"></div>
+        <div class="imp-pie">
+          <button id="impBtn" onclick="importarSeleccionados()" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Añadir</button>
+          <button type="button" onclick="impReiniciar()" class="w-full text-[13px] text-gray-500 mt-1 py-1.5">Elegir otro archivo</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2281,10 +2332,10 @@
         const cat = CATEGORIES[e.cat] || CATEGORIES.otras;
         return `<tr>
           <td class="fecha">${d}/${m}/${y}</td>
-          <td>${esc(e.desc)}</td>
-          <td><span class="cat">${icoInforme(cat)}${cat.label}</span></td>
+          <td>${esc(e.desc)}<div class="sub">${cat.label}${e.note ? ' · ' + esc(e.note) : ''}</div></td>
+          <td class="col-cat"><span class="cat">${icoInforme(cat)}${cat.label}</span></td>
           <td class="amount">-${fmt(e.amount)} €</td>
-          <td class="note">${e.note ? esc(e.note) : '—'}</td>
+          <td class="note col-nota">${e.note ? esc(e.note) : '—'}</td>
         </tr>`;
       }).join('');
 
@@ -2322,7 +2373,9 @@
   .total .label { font-size: 14px; color: #6b6b70; }
   .total .value { font-size: 32px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   @media (max-width: 600px) { body { padding: 16px; } .header { flex-direction: column; align-items: flex-start; } .total { text-align: left; }
-    section { padding: 18px 14px; } table { font-size: 13px; } .bar-wrap { width: 70px; } }
+    section { padding: 18px 14px; } table { font-size: 13px; } .bar-wrap { width: 70px; }
+    .col-cat, .col-nota { display: none; } td .sub { display: block; } }
+  .sub { display: none; font-size: 12px; color: #6b6b70; margin-top: 2px; }
   .tabla-scroll { overflow-x: auto; }
   section { background: #fff; border-radius: 20px; padding: 24px; margin-bottom: 20px; }
   section h2 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 16px; }
@@ -2375,9 +2428,9 @@
 <section>
   <h2>Detalle de gastos</h2>
   <div class="tabla-scroll"><table>
-    <thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th style="text-align:right">Importe</th><th>Nota</th></tr></thead>
+    <thead><tr><th>Fecha</th><th>Descripción</th><th class="col-cat">Categoría</th><th style="text-align:right">Importe</th><th class="col-nota">Nota</th></tr></thead>
     <tbody>${tableRows}</tbody>
-    <tfoot><tr><td colspan="3">Total</td><td class="amount">${fmt(grandTotal)} €</td><td></td></tr></tfoot>
+    <tfoot><tr><td colspan="2">Total</td><td class="col-cat"></td><td class="amount">${fmt(grandTotal)} €</td><td class="col-nota"></td></tr></tfoot>
   </table></div>
 </section>
 
@@ -2519,6 +2572,215 @@ window.generarPDF = async function () {
       if (saving.tipo) fila.tipo = saving.tipo;   // solo los ajustes llevan tipo (columna savings.tipo)
       const { error } = await db.from('savings').insert(fila);
       if (error) throw error;
+    }
+
+    // ── IMPORTAR EXTRACTO (PDF de CaixaBank / imagin) ───────────────
+    // Se lee en el navegador con pdf.js; cada fila es «Concepto  dd/mm/aaaa  -12,34€  Saldo€».
+    // Solo se importan los cargos (importe negativo); los ingresos se ignoran, pero si un ingreso
+    // devuelve un cargo idéntico (mismo concepto e importe) ese cargo se desmarca como «Devuelto».
+    const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    const CLAVE_CAT_CONCEPTO = 'gastos_cat_concepto';   // categoría que eligió el usuario para cada concepto
+    const REGLAS_CAT = [
+      ['transporte',    /\buber\b|ubr\*|cabify|bolt\b|renfe|cercanias|consorcio|metro\b|\bemt\b|taxi|repsol|cepsa|galp|\bshell\b|gasolin|parking|aparcam|peaje|alsa\b|blablacar/],
+      ['suscripciones', /netflix|spotify|\bhbo\b|disney|prime video|amazon prime|apple\.com|icloud|youtube|google one|chatgpt|openai|dazn/],
+      ['comida',        /mercadona|carrefour|lidl|aldi\b|consum\b|eroski|alcampo|hipercor|ahorramas|supermerc|cafeter|churrer|restaur|\bbar\b|poke|burger|^bk\d|mcdonald|\bkfc\b|telepizza|domino|glovo|just ?eat|deliveroo|pizz|panader|horno|starbucks|tapas|sushi|kebab/],
+      ['ocio',          /\bcine|yelmo|cinesa|bolera|jailbreak|ilusiona|teatro|museo|concierto|ticketmaster|discoteca|escape|karting|steam|playstation|nintendo/],
+      ['facturas',      /recibo|iberdrola|endesa|naturgy|holaluz|vodafone|orange|movistar|\bdigi\b|simyo|pepephone|lowi|seguro|mapfre|mutua/],
+      ['salud',         /farmac|clinica|dentist|optica|hospital|fisio/],
+      ['regalos',       /regalo/],
+      ['viajes',        /hotel|booking|airbnb|ryanair|vueling|iberia|easyjet|edreams/],
+      ['creditos',      /scalapay|klarna|aplazame|cetelem|prestamo|financ/],
+      ['vivienda',      /alquiler|comunidad|hipoteca/],
+      ['compras',       /amazon|amzn|aliexpress|shein|tiktok|paypal|zara|primark|decathlon|sport|mediamarkt|fnac|ikea|corte ingles|leroy|tienda/],
+    ];
+    let impMovs = [];
+
+    function catsAprendidas() { try { return JSON.parse(localStorage.getItem(CLAVE_CAT_CONCEPTO)) || {}; } catch { return {}; } }
+    function categoriaPara(concepto) {
+      const c = normalizar(concepto).trim();
+      const aprendida = catsAprendidas()[c];
+      if (aprendida && CATEGORIES[aprendida]) return aprendida;
+      return (REGLAS_CAT.find(([, re]) => re.test(c)) || ['otras'])[0];
+    }
+    // «ILUSIONA CASTELLO» → «Ilusiona Castello» (deja como está lo que no viene en mayúsculas)
+    function conceptoBonito(s) {
+      return s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s.\/(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : s;
+    }
+
+    async function cargarPdfJs() {
+      if (!window.pdfjsLib) {
+        await new Promise((ok, ko) => {
+          const s = document.createElement('script');
+          s.src = PDFJS_CDN + 'pdf.min.js'; s.onload = ok; s.onerror = () => ko(new Error('pdfjs'));
+          document.head.appendChild(s);
+        });
+        pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_CDN + 'pdf.worker.min.js';
+      }
+      return window.pdfjsLib;
+    }
+    // Texto del PDF en líneas: agrupa los trozos por altura (y) y los ordena de izquierda a derecha
+    async function lineasDelPdf(archivo) {
+      const lib = await cargarPdfJs();
+      const pdf = await lib.getDocument({ data: await archivo.arrayBuffer() }).promise;
+      const lineas = [];
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const { items } = await (await pdf.getPage(n)).getTextContent();
+        const filas = [];
+        items.filter(it => it.str && it.str.trim()).forEach(it => {
+          const x = it.transform[4], y = it.transform[5];
+          let f = filas.find(f => Math.abs(f.y - y) < 3);
+          if (!f) filas.push(f = { y, trozos: [] });
+          f.trozos.push({ x, s: it.str });
+        });
+        filas.sort((a, b) => b.y - a.y)
+          .forEach(f => lineas.push(f.trozos.sort((a, b) => a.x - b.x).map(t => t.s).join(' ').replace(/\s+/g, ' ').trim()));
+      }
+      return lineas;
+    }
+    const RE_MOVIMIENTO = /^(.+?)\s+(\d{2})\/(\d{2})\/(\d{4})\s+(-?)\s*(\d{1,3}(?:\.\d{3})*,\d{2})\s*€?(?:\s+-?\s*\d{1,3}(?:\.\d{3})*,\d{2}\s*€?)?$/;
+    function movimientosDe(lineas) {
+      return lineas.map(l => l.match(RE_MOVIMIENTO)).filter(Boolean).map(m => ({
+        concepto: m[1].trim(),
+        date: `${m[4]}-${m[3]}-${m[2]}`,
+        importe: parseFloat(m[6].replace(/\./g, '').replace(',', '.')) * (m[5] ? -1 : 1),
+      }));
+    }
+
+    function openImportModal() {
+      impReiniciar();
+      const m = document.getElementById('importModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeImportModal() {
+      const m = document.getElementById('importModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      impMovs = [];
+    }
+    document.getElementById('importModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeImportModal(); });
+    function impReiniciar() {
+      impMovs = [];
+      document.getElementById('impArchivo').value = '';
+      document.getElementById('impEstado').textContent = '';
+      document.getElementById('impPaso1').classList.remove('hidden');
+      document.getElementById('impPaso2').classList.add('hidden');
+    }
+
+    async function leerExtracto(archivo) {
+      if (!archivo) return;
+      const estado = document.getElementById('impEstado');
+      estado.textContent = 'Leyendo el PDF…';
+      let movs;
+      try {
+        movs = movimientosDe(await lineasDelPdf(archivo));
+      } catch (err) {
+        console.error(err);
+        estado.textContent = err?.message === 'pdfjs' ? 'No se pudo cargar el lector de PDF. Revisa la conexión.' : 'No se pudo leer el PDF.';
+        return;
+      }
+      const ingresos = movs.filter(m => m.importe > 0);
+      const gastos = movs.filter(m => m.importe < 0).map(m => ({ ...m, amount: Math.round(-m.importe * 100) / 100 }));
+      if (!gastos.length) {
+        estado.textContent = movs.length ? 'El extracto solo tiene ingresos: no hay gastos que añadir.' : 'No he encontrado movimientos en este PDF. ¿Es un extracto de CaixaBank / imagin?';
+        return;
+      }
+      // Cargos devueltos: un ingreso con el mismo concepto e importe anula un cargo
+      ingresos.forEach(i => {
+        const g = gastos.find(g => !g.devuelto && Math.abs(g.amount - i.importe) < 0.005 && normalizar(g.concepto) === normalizar(i.concepto));
+        if (g) g.devuelto = true;
+      });
+      // Cargos repetidos (mismo día, concepto e importe) → un solo gasto «Concepto (×N)»
+      for (let i = 0; i < gastos.length; i++) {
+        const g = gastos[i];
+        if (g.devuelto) continue;
+        const iguales = gastos.filter((o, j) => j > i && !o.devuelto && o.date === g.date && o.amount === g.amount && normalizar(o.concepto) === normalizar(g.concepto));
+        if (!iguales.length) continue;
+        g.veces = iguales.length + 1;
+        g.unidad = g.amount;
+        g.amount = Math.round(g.unidad * g.veces * 100) / 100;
+        iguales.forEach(o => gastos.splice(gastos.indexOf(o), 1));
+      }
+      // Ya registrados: misma fecha e importe que un gasto que ya tienes (cada gasto existente casa una sola vez)
+      const usados = new Set();
+      gastos.forEach(g => {
+        const e = expenses.find(e => !usados.has(e.id) && e.date === g.date && Math.abs(e.amount - g.amount) < 0.005);
+        if (e) { usados.add(e.id); g.existe = true; }
+      });
+      impMovs = gastos.map(g => ({ ...g, desc: conceptoBonito(g.concepto) + (g.veces ? ` (×${g.veces})` : ''),
+        note: g.veces ? `${g.veces} cargos de ${fmt(g.unidad)} €` : '', cat: categoriaPara(g.concepto), ok: !g.devuelto && !g.existe }));
+      impMovs.ingresos = ingresos.length;
+      pintarImportacion();
+      document.getElementById('impPaso1').classList.add('hidden');
+      document.getElementById('impPaso2').classList.remove('hidden');
+    }
+
+    function pintarImportacion() {
+      const opciones = Object.entries(CATEGORIES).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join('');
+      document.getElementById('impLista').innerHTML = impMovs.map((g, i) => {
+        const [, m, d] = g.date.split('-');
+        const aviso = g.existe ? '<span class="imp-aviso">Ya lo tienes</span>' : g.devuelto ? '<span class="imp-aviso">Devuelto</span>' : '';
+        return `<div class="imp-fila${g.ok ? '' : ' apagada'}" data-i="${i}">
+          <input type="checkbox" ${g.ok ? 'checked' : ''} aria-label="Añadir ${esc(g.desc)}" onchange="impCambia(${i}, 'ok', this.checked)">
+          <div class="imp-cuerpo flex-1 min-w-0">
+            <input class="imp-desc" value="${esc(g.desc)}" aria-label="Descripción" onchange="impCambia(${i}, 'desc', this.value)">
+            <div class="imp-meta"><span class="num">${d}/${m}${g.veces ? ` · ${g.veces} cargos` : ''}</span>
+              <select aria-label="Categoría" onchange="impCambia(${i}, 'cat', this.value)">${opciones.replace(`value="${g.cat}"`, `value="${g.cat}" selected`)}</select>${aviso}</div>
+          </div>
+          <span class="imp-importe num">-${fmt(g.amount)} €</span>
+        </div>`;
+      }).join('');
+      pintarResumenImportacion();
+    }
+    function pintarResumenImportacion() {
+      const sel = impMovs.filter(g => g.ok);
+      const total = sel.reduce((s, g) => s + g.amount, 0);
+      const ign = impMovs.ingresos ? ` · ${impMovs.ingresos} ingreso${impMovs.ingresos === 1 ? '' : 's'} ignorado${impMovs.ingresos === 1 ? '' : 's'}` : '';
+      document.getElementById('impResumen').textContent = `${impMovs.length} gasto${impMovs.length === 1 ? '' : 's'} en el extracto${ign}. Revisa la categoría de cada uno.`;
+      const btn = document.getElementById('impBtn');
+      btn.disabled = !sel.length;
+      btn.textContent = sel.length ? `Añadir ${sel.length} gasto${sel.length === 1 ? '' : 's'} · ${fmt(total)} €` : 'Marca algún gasto';
+    }
+    function impCambia(i, campo, valor) {
+      impMovs[i][campo] = campo === 'desc' ? valor.trim() || impMovs[i].desc : valor;
+      if (campo === 'ok') document.querySelector(`.imp-fila[data-i="${i}"]`).classList.toggle('apagada', !valor);
+      pintarResumenImportacion();
+    }
+    function impMarcarTodos(marcar) {
+      impMovs.forEach(g => g.ok = marcar);
+      document.querySelectorAll('#impLista .imp-fila').forEach(f => {
+        f.classList.toggle('apagada', !marcar);
+        f.querySelector('input[type=checkbox]').checked = marcar;
+      });
+      pintarResumenImportacion();
+    }
+
+    async function importarSeleccionados() {
+      const sel = impMovs.filter(g => g.ok);
+      if (!sel.length) return;
+      const btn = document.getElementById('impBtn');
+      btn.disabled = true; btn.textContent = 'Añadiendo…';
+      const nuevos = sel.map(g => ({ id: crypto.randomUUID(), desc: g.desc, amount: g.amount, cat: g.cat, date: g.date, note: g.note || '' }));
+      try {
+        await dbInsertExpenses(nuevos);
+        expenses.push(...nuevos);
+        // Los de categoría Ahorro llevan su movimiento de ahorro vinculado, como al añadirlos a mano
+        for (const e of nuevos.filter(e => e.cat === 'ahorro')) {
+          const saving = { id: crypto.randomUUID(), amount: e.amount, date: e.date, note: e.desc, expense_id: e.id };
+          await dbInsertSaving(saving);
+          savings.unshift(saving);
+        }
+        // Recordar la categoría elegida para cada concepto (la próxima vez se propone sola)
+        const aprendidas = catsAprendidas();
+        sel.forEach(g => { aprendidas[normalizar(g.concepto).trim()] = g.cat; });
+        try { localStorage.setItem(CLAVE_CAT_CONCEPTO, JSON.stringify(aprendidas)); } catch {}
+        expenses.sort((a, b) => b.date.localeCompare(a.date));
+        closeImportModal();
+        renderAll(currentMonth);
+        showToast(`${nuevos.length} gasto${nuevos.length === 1 ? '' : 's'} añadido${nuevos.length === 1 ? '' : 's'}`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error al importar los gastos', true);
+        pintarResumenImportacion();
+      }
     }
 
     // ── AJUSTAR TOTAL AHORRADO ──────────────────────────────────────

@@ -55,7 +55,9 @@ informe PDF. No es un duplicado.
   con la app en pantalla de inicio la ventana nueva no dejaba volver y `window.print()` no funcionaba.
   El PDF se genera al abrir el informe en un iframe oculto de 860px (`#informeGen`) con html2canvas +
   jsPDF (cdnjs), cortando las páginas A4 al final de filas/tarjetas; «Guardar PDF» usa el menú de
-  compartir en móvil (`navigator.share` con el archivo) y descarga en ordenador.
+  compartir en móvil (`navigator.share` con el archivo) y descarga en ordenador. En pantallas
+  estrechas (≤600px) el detalle oculta las columnas Categoría y Nota (`.col-cat`, `.col-nota`) y las
+  muestra debajo de la descripción (`.sub`), para que el importe no quede fuera de la pantalla.
 
 ## Datos (tablas de Supabase)
 
@@ -104,6 +106,16 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
   - `#sec-graficas`: tendencia y día a día. Las gráficas se repintan al mostrar su sección
     (en una sección oculta no tienen tamaño).
 - Modo oscuro (`applyDark` / `toggleDark`), exportación a **Excel** y **PDF**.
+- **Importar extracto** (menú → `openImportModal`): PDF de movimientos de CaixaBank / imagin
+  (filas «Concepto  dd/mm/aaaa  -1,25€  Saldo€»). Se lee en el navegador con **pdf.js 3.11.174**
+  (cdnjs, se carga al usarlo) agrupando el texto por líneas (`lineasDelPdf` + `RE_MOVIMIENTO`).
+  Solo entran los **cargos**; los ingresos se ignoran, salvo para desmarcar como «Devuelto» un
+  cargo con el mismo concepto e importe. Los cargos repetidos (mismo día, concepto e importe) se
+  agrupan en uno «Concepto (×N)» con nota «N cargos de X €». Se desmarcan también los que coinciden en fecha e importe
+  con un gasto existente («Ya lo tienes»). Categoría propuesta: la que el usuario eligió antes para
+  ese concepto (`localStorage gastos_cat_concepto`) o las reglas `REGLAS_CAT`; si no, «Otras».
+  Pantalla de revisión (casilla, descripción y categoría editables) y alta en bloque con
+  `dbInsertExpenses` (los de categoría Ahorro crean su movimiento en `savings`).
 - En iOS se bloquea el zoom por gesto (Safari ignora el meta viewport).
 
 ## Atajo de iOS (Apple Pay → gasto)
