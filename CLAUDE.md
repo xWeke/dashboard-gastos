@@ -67,7 +67,8 @@ informe PDF. No es un duplicado.
 | `fixed_expenses` | Cuotas fijas mensuales; el gasto del mes se genera solo al cargar si ya ha llegado el día (`generatePendingFixedExpenses`) |
 | `budget` | Presupuesto por mes |
 | `profiles` | Nombre, apellidos y teléfono del usuario (se crea al registrarse; editable en Ajustes) |
-| `savings` | Movimientos de ahorro (aportación +, retirada −); un gasto de categoría **Ahorro** crea uno vinculado por `expense_id` (y se sincroniza al editar el gasto). Columna `tipo`: `'ajuste'` para los ajustes del total («Ajustar total»), que suman al total pero **no** al ahorrado del mes |
+| `savings` | Movimientos de ahorro (aportación +, retirada −); un gasto de categoría **Ahorro** crea uno vinculado por `expense_id` (y se sincroniza al editar el gasto). Columna `tipo`: `'ajuste'` para los ajustes del total («Ajustar total») y `'externo'` para lo añadido desde la pestaña Ahorro con la casilla sin marcar («Lo aparto de lo que tengo para gastar este mes» al aportar / «Lo paso a la cuenta para gastarlo» al retirar; marcada → `'movimiento'`): suman al total pero **no** al ahorrado del mes ni a «Te quedan» (`cuentaEnMes`). Sí cuentan en el mes: los vinculados a un gasto de categoría Ahorro, las retiradas «para gastarlo» y las «Sacado del ahorro» del importador. Los antiguos sin tipo siguen contando |
+| `savings_goal` | Objetivo de ahorro, una fila por usuario (`amount`, `name`, `target_month` AAAA-MM); RLS «objetivo propio» ([supabase/savings_goal.sql](supabase/savings_goal.sql)) |
 | `investment_purchases` | Compras de inversión. **La vista de inversiones se quitó** (se rehará); solo queda el borrado en cascada al eliminar un gasto de categoría Inversiones |
 
 Al borrar un gasto se borra también su registro vinculado en `savings` / `investment_purchases`.
@@ -113,6 +114,10 @@ Al borrar un gasto se borra también su registro vinculado en `savings` / `inves
     y media por día de la semana (3 meses). Las de Chart.js (`pintaGrafica`) solo se pintan con la
     sección visible (oculta no tienen tamaño); las HTML siempre.
   - Pestaña Ahorro: «Evolución del ahorro» (saldo total a fin de cada mes, 12 meses, `renderAhorroEvol`).
+    Tarjeta **objetivo** (`renderObjetivo`: progreso con el total, €/mes que faltan hasta `target_month` contando el
+    mes actual y cuándo llegarías al ritmo de los 3 últimos meses cerrados, `ritmoAhorro`). Movimientos: tocar uno
+    lo edita (`editarAhorro`; los vinculados a un gasto abren el gasto, los ajustes no se editan); borrar uno
+    vinculado borra también su gasto (si no, el gasto seguiría restando de «Te quedan»). Notas con `esc()`.
 - Modo oscuro (`applyDark` / `toggleDark`), exportación a **Excel** y **PDF**.
 - **Importar extracto** (menú → `openImportModal`): PDF de movimientos de CaixaBank / imagin
   (filas «Concepto  dd/mm/aaaa  -1,25€  Saldo€»). Se lee en el navegador con **pdf.js 3.11.174**

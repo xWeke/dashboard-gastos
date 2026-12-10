@@ -155,6 +155,9 @@
     .imp-pie { position: sticky; bottom: -24px; margin: 4px -24px -24px; padding: 12px 24px max(14px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--linea); }
     .imp-importe { font-size: 15px; font-weight: 600; color: var(--t1); white-space: nowrap; margin-top: 6px; }
     .imp-importe.ingreso { color: var(--acento); }
+    .obj-barra { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+    .obj-barra > i { display: block; height: 100%; background: var(--acento); border-radius: 99px; transition: width .5s ease; }
+    .ahorro-fila { cursor: pointer; }
     .saldo-banco { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linea); }
     .saldo-banco[hidden] { display: none; }
     .saldo-nota { font-size: 12px; color: var(--tenue); margin-top: 2px; }
@@ -759,6 +762,9 @@
       <div id="savingsTotal" class="num cifra-grande mt-1">0,00 €</div>
     </div>
 
+    <!-- Objetivo de ahorro (tabla savings_goal) -->
+    <div id="objetivoCard" class="card p-6"></div>
+
     <div id="ahorroEvolCard" class="card graf-card hidden">
       <div class="graf-cab"><span class="graf-tit">Evolución del ahorro</span><span class="graf-sub">Últimos 12 meses</span></div>
       <p class="graf-nota" id="ahorroEvolNota"></p>
@@ -775,11 +781,39 @@
 
   </main>
 
+  <!-- MODAL OBJETIVO DE AHORRO -->
+  <div id="objetivoModal" class="fixed inset-0 modal-bg z-50 hidden flex items-end sm:items-center justify-center">
+    <div class="modal-inner bg-white rounded-t-2xl sm:rounded-2xl p-6 w-full sm:max-w-sm shadow-xl">
+      <div class="flex justify-between items-center mb-5">
+        <h3 class="text-base font-semibold text-gray-800">Objetivo de ahorro</h3>
+        <button onclick="closeObjetivoModal()" class="text-gray-400 hover:text-gray-600" aria-label="Cerrar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="objetivoForm" onsubmit="guardarObjetivo(event)" class="space-y-4">
+        <div>
+          <label for="obj-nombre" class="text-xs font-medium text-gray-500 block mb-1">Para qué (opcional)</label>
+          <input id="obj-nombre" type="text" maxlength="60" placeholder="Ej: Colchón, viaje, coche…" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+        </div>
+        <div>
+          <label for="obj-importe" class="text-xs font-medium text-gray-500 block mb-1">Quiero tener ahorrado (€)</label>
+          <input id="obj-importe" type="number" required min="1" step="0.01" placeholder="10000" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+        </div>
+        <div>
+          <label for="obj-mes" class="text-xs font-medium text-gray-500 block mb-1">Para (opcional)</label>
+          <input id="obj-mes" type="month" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">Guardar</button>
+        <button id="obj-quitar" type="button" onclick="quitarObjetivo()" class="hidden w-full text-[13px] text-gray-500 py-1">Quitar objetivo</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL AÑADIR AHORRO -->
   <div id="savingsModal" class="fixed inset-0 modal-bg z-50 hidden flex items-end sm:items-center justify-center">
     <div class="modal-inner bg-white rounded-t-2xl sm:rounded-2xl p-6 w-full sm:max-w-sm shadow-xl">
       <div class="flex justify-between items-center mb-5">
-        <h3 class="text-base font-semibold text-gray-800">Movimiento de ahorro</h3>
+        <h3 id="sv-titulo" class="text-base font-semibold text-gray-800">Movimiento de ahorro</h3>
         <button onclick="closeSavingsModal()" class="text-gray-400 hover:text-gray-600">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -801,6 +835,11 @@
           <label class="text-xs font-medium text-gray-500 block mb-1">Nota (opcional)</label>
           <input id="sv-note" type="text" placeholder="Añade una nota..." class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none" />
         </div>
+        <label class="flex items-start gap-2.5 text-[13px] text-gray-700">
+          <input id="sv-gastar" type="checkbox" class="mt-0.5 w-4 h-4 flex-shrink-0" style="accent-color: var(--tinta)" onchange="ayudaAhorro()">
+          <span id="sv-gastar-txt">Lo paso a la cuenta para gastarlo</span>
+        </label>
+        <p id="sv-ayuda" class="text-[12px] text-gray-500 -mt-1"></p>
         <button type="submit" class="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
           Guardar
         </button>
@@ -1110,6 +1149,10 @@
       history.replaceState(null, '', location.pathname + location.hash);
       return { code: p.get('code'), state: p.get('state'), error: p.get('error_description') || p.get('error') };
     })();
+    // Movimientos de ahorro que cuentan en el «ahorrado del mes» (y por tanto en «Te quedan»):
+    // no los ajustes del total ni lo añadido directamente en la pestaña Ahorro ('externo').
+    const cuentaEnMes = s => s.tipo !== 'ajuste' && s.tipo !== 'externo';
+    let objetivoAhorro = null; // objetivo de ahorro (tabla savings_goal)
     let saldoBanco = null;     // { saldo, saldo_at, banco } — saldo real de la cuenta conectada
     let disponibleMes = null;  // «Te quedan» del mes actual, para compararlo con el saldo
     const { createClient } = supabase;
@@ -1367,7 +1410,7 @@
         showLoginForm();
         setLoginLoading(false);                            // el botón se quedó en «Cargando...» del último login
         document.getElementById('auth-password').value = ''; // no dejar la contraseña escrita tras cerrar sesión
-        expenses = []; BUDGET_TOTAL = 0; savings = []; saldoBanco = null;
+        expenses = []; BUDGET_TOTAL = 0; savings = []; saldoBanco = null; objetivoAhorro = null;
         showGastosView();
         renderAll(currentMonth);
       }
@@ -1487,6 +1530,7 @@
         expenses      = (expData || []).map(e => ({ ...e, desc: e.description }));
         BUDGET_TOTAL  = await dbLoadBudget(currentMonth);
         try { presupuestosMes = await dbLoadBudgets(); } catch (_) {}
+        try { objetivoAhorro = await dbLoadObjetivo(); } catch (_) { objetivoAhorro = null; }   // sin tabla savings_goal: sin objetivo
         fixedExpenses = await dbLoadFixedExpenses();
         await generatePendingFixedExpenses();
         savings = await dbLoadSavings();
@@ -1570,7 +1614,7 @@
     const esGasto = e => e.amount > 0 && e.cat !== 'ahorro';
     const gastosDelMes = m => expenses.filter(e => esGasto(e) && e.date.startsWith(m));
     const sumaImportes = lista => lista.reduce((s, e) => s + Number(e.amount || 0), 0);
-    const ahorradoDelMes = m => savings.filter(s => s.date && s.date.startsWith(m) && s.tipo !== 'ajuste').reduce((t, s) => t + Number(s.amount || 0), 0);
+    const ahorradoDelMes = m => savings.filter(s => s.date && s.date.startsWith(m) && cuentaEnMes(s)).reduce((t, s) => t + Number(s.amount || 0), 0);
     function mesDesplazado(m, delta) {
       const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + delta, 1);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1996,7 +2040,7 @@
       const total     = gastadoDe(month);
       // Ahorrado = movimientos de ahorro del mes (aportaciones − retiradas)
       // (los ajustes del total no cuentan como ahorro del mes)
-      const ahorrado  = savings.filter(s => s.date && s.date.startsWith(month) && s.tipo !== 'ajuste').reduce((t, s) => t + Number(s.amount || 0), 0);
+      const ahorrado  = savings.filter(s => s.date && s.date.startsWith(month) && cuentaEnMes(s)).reduce((t, s) => t + Number(s.amount || 0), 0);
       const hasBudget = BUDGET_TOTAL > 0;
       const available = hasBudget ? BUDGET_TOTAL - total - ahorrado : null;
       const pctGasto  = hasBudget ? total / BUDGET_TOTAL * 100 : 0;
@@ -2373,6 +2417,7 @@
         }
         closeModal();
         renderAll(currentMonth);
+        if (vistaAhorroVisible()) renderSavings();   // se editó desde un ahorro vinculado
       } catch (err) {
         console.error(err);
         showToast('Error al guardar el gasto', true);
@@ -2995,7 +3040,7 @@ window.generarPDF = async function () {
         id: saving.id, amount: saving.amount, date: saving.date, note: saving.note || '',
         expense_id: saving.expense_id || null, user_id: currentUser.id,
       };
-      if (saving.tipo) fila.tipo = saving.tipo;   // solo los ajustes llevan tipo (columna savings.tipo)
+      if (saving.tipo) fila.tipo = saving.tipo;   // 'ajuste' / 'externo' (columna savings.tipo); el resto, el valor por defecto
       const { error } = await db.from('savings').insert(fila);
       if (error) throw error;
     }
@@ -3510,9 +3555,10 @@ window.generarPDF = async function () {
 
     function renderSavings() {
       renderAhorroEvol();
-      const total = savings.reduce((s, x) => s + x.amount, 0);
+      const total = totalAhorrado();
       document.getElementById('savingsTotal').textContent = `${fmt(total)} €`;
       document.getElementById('savingsTotal').className = `num cifra-grande mt-1 ${total < 0 ? 'text-red-400' : ''}`;
+      renderObjetivo();
 
       document.getElementById('savingsCount').textContent = savings.length ? `${savings.length} movimientos` : '';
       const list = document.getElementById('savingsList');
@@ -3521,9 +3567,13 @@ window.generarPDF = async function () {
         return;
       }
       const mn = ['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+      const papelera = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+      const borrar = id => `<button onclick="event.stopPropagation(); deleteSaving('${id}')" aria-label="Eliminar" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-red-400">${papelera}</button>`;
       list.innerHTML = savings.map(s => {
         const [,m,d] = s.date.split('-');
-        const isIn = s.amount >= 0;
+        const amount = Number(s.amount);
+        const isIn = amount >= 0;
+        const fecha = `${parseInt(d)} ${mn[parseInt(m)]}`;
         if (s.tipo === 'ajuste') return `
           <div class="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition group">
             <div class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 bg-gray-100">
@@ -3531,62 +3581,120 @@ window.generarPDF = async function () {
             </div>
             <div class="flex-1 min-w-0">
               <div class="text-sm font-medium text-gray-800 truncate">Ajuste${s.note ? ' · ' + esc(s.note) : ''}</div>
-              <div class="text-xs text-gray-400">${parseInt(d)} ${mn[parseInt(m)]} · no cuenta como ahorro del mes</div>
+              <div class="text-xs text-gray-400">${fecha} · no cuenta como ahorro del mes</div>
             </div>
-            <span class="num text-sm font-semibold text-gray-700">${isIn ? '+' : ''}${fmt(s.amount)} €</span>
-            <button onclick="deleteSaving('${s.id}')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-red-400">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-            </button>
+            <span class="num text-sm font-semibold text-gray-700">${isIn ? '+' : ''}${fmt(amount)} €</span>
+            ${borrar(s.id)}
           </div>`;
+        // Los que vienen de un gasto de categoría Ahorro se editan desde el gasto
+        const gasto = s.expense_id ? expenses.find(e => e.id === s.expense_id) : null;
+        const sub = gasto ? ' · desde un gasto' : !cuentaEnMes(s) ? ' · no cuenta en el mes' : '';
         return `
-          <div class="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition group">
+          <div class="ahorro-fila flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition group" onclick="editarAhorro('${s.id}')">
             <div class="w-9 h-9 rounded-full flex items-center justify-center text-base flex-shrink-0 ${isIn ? 'bg-emerald-50' : 'bg-red-50'}">
               <svg class="w-4 h-4 ${isIn ? 'text-emerald-500' : 'text-red-400'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">${isIn ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19V5m0 0l-6 6m6-6l6 6"/>' : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m0 0l-6-6m6 6l6-6"/>'}</svg>
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-medium text-gray-800 truncate">${isIn ? 'Aportación' : 'Retirada'}${s.note ? ' · ' + s.note : ''}</div>
-              <div class="text-xs text-gray-400">${parseInt(d)} ${mn[parseInt(m)]}</div>
+              <div class="text-sm font-medium text-gray-800 truncate">${isIn ? 'Aportación' : 'Retirada'}${s.note ? ' · ' + esc(s.note) : ''}</div>
+              <div class="text-xs text-gray-400">${fecha}${sub}</div>
             </div>
-            <span class="num text-sm font-semibold ${isIn ? 'text-emerald-500' : 'text-red-400'}">${isIn ? '+' : ''}${fmt(s.amount)} €</span>
-            <button onclick="deleteSaving('${s.id}')" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition text-gray-300 hover:text-red-400">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-            </button>
+            <span class="num text-sm font-semibold ${isIn ? 'text-emerald-500' : 'text-red-400'}">${isIn ? '+' : ''}${fmt(amount)} €</span>
+            ${borrar(s.id)}
           </div>`;
       }).join('');
     }
 
+    const vistaAhorroVisible = () => !document.getElementById('savingsView').classList.contains('hidden');
+
+    // Borrar un ahorro que viene de un gasto de categoría Ahorro borra también el gasto
+    // (si no, el gasto seguiría restando de «Te quedan» sin sumar al ahorro).
     async function deleteSaving(id) {
-      if (!confirm('¿Eliminar este movimiento de ahorro?')) return;
+      const s = savings.find(x => x.id === id);
+      if (!s) return;
+      const gasto = s.expense_id ? expenses.find(e => e.id === s.expense_id) : null;
+      const pregunta = gasto
+        ? `Este ahorro viene del gasto «${gasto.desc}» (categoría Ahorro). Se borrarán los dos. ¿Continuar?`
+        : '¿Eliminar este movimiento de ahorro?';
+      if (!confirm(pregunta)) return;
       try {
-        await dbDeleteSaving(id);
-        savings = savings.filter(s => s.id !== id);
+        if (gasto) {
+          await dbDeleteExpense(gasto.id);
+          await dbDeleteSavingByExpenseId(gasto.id);
+          expenses = expenses.filter(e => e.id !== gasto.id);
+          savings = savings.filter(x => x.expense_id !== gasto.id);
+          renderAll(currentMonth);
+        } else {
+          await dbDeleteSaving(id);
+          savings = savings.filter(x => x.id !== id);
+          renderAll(currentMonth);   // puede contar en el mes
+        }
         renderSavings();
-        showToast('Movimiento eliminado');
+        showToast(gasto ? 'Gasto y ahorro eliminados' : 'Movimiento eliminado');
       } catch (err) {
         console.error(err);
         showToast('Error al eliminar el movimiento', true);
       }
     }
 
+    // ── Añadir / editar movimiento ──
+    // La casilla decide si cuenta en el mes: sin marcar → tipo 'externo' (directo al ahorro);
+    // marcada → cuenta en «ahorrado del mes» y en «Te quedan» (como un gasto de categoría Ahorro
+    // al aportar, o como «Sacado del ahorro» al retirar).
     let savingsType = 'in';
-    function setSavingsType(type) {
+    let editandoAhorroId = null;
+    function setSavingsType(type, { mantenerCasilla = false } = {}) {
       savingsType = type;
       const inBtn = document.getElementById('savingsTypeIn');
       const outBtn = document.getElementById('savingsTypeOut');
       inBtn.className  = `py-2 rounded-lg text-sm font-medium transition ${type === 'in'  ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500'}`;
       outBtn.className = `py-2 rounded-lg text-sm font-medium transition ${type === 'out' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500'}`;
+      if (!mantenerCasilla) document.getElementById('sv-gastar').checked = false;
+      document.getElementById('sv-gastar-txt').textContent = type === 'in'
+        ? 'Lo aparto de lo que tengo para gastar este mes'
+        : 'Lo paso a la cuenta para gastarlo';
+      ayudaAhorro();
+    }
+    function ayudaAhorro() {
+      const enMes = document.getElementById('sv-gastar').checked;
+      document.getElementById('sv-ayuda').textContent = savingsType === 'in'
+        ? (enMes ? 'Suma a tu ahorro y baja lo que te queda para gastar este mes.'
+                 : 'Suma a tu ahorro sin tocar el presupuesto del mes: pagas extra, regalos, intereses…')
+        : (enMes ? 'Resta de tu ahorro y sube lo que te queda para gastar este mes.'
+                 : 'Resta de tu ahorro sin tocar el presupuesto del mes.');
     }
 
-    function openSavingsModal() {
-      document.getElementById('savingsForm').reset();
-      document.getElementById('sv-date').value = new Date().toISOString().split('T')[0];
-      setSavingsType('in');
+    function abrirModalAhorro() {
       const m = document.getElementById('savingsModal');
       m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function openSavingsModal() {
+      editandoAhorroId = null;
+      document.getElementById('savingsForm').reset();
+      document.getElementById('sv-titulo').textContent = 'Movimiento de ahorro';
+      document.getElementById('sv-date').value = isoLocal(new Date());
+      setSavingsType('in');
+      abrirModalAhorro();
+    }
+    function editarAhorro(id) {
+      const s = savings.find(x => x.id === id);
+      if (!s || s.tipo === 'ajuste') return;
+      // Vinculado a un gasto → se edita el gasto (y él sincroniza el ahorro)
+      if (s.expense_id && expenses.some(e => e.id === s.expense_id)) { openEditModal(s.expense_id); return; }
+      editandoAhorroId = id;
+      document.getElementById('savingsForm').reset();
+      document.getElementById('sv-titulo').textContent = 'Editar movimiento';
+      const amount = Number(s.amount);
+      document.getElementById('sv-gastar').checked = cuentaEnMes(s);
+      setSavingsType(amount >= 0 ? 'in' : 'out', { mantenerCasilla: true });
+      document.getElementById('sv-amount').value = Math.abs(amount);
+      document.getElementById('sv-date').value = s.date;
+      document.getElementById('sv-note').value = s.note || '';
+      abrirModalAhorro();
     }
     function closeSavingsModal() {
       const m = document.getElementById('savingsModal');
       m.classList.add('hidden'); m.classList.remove('flex');
+      editandoAhorroId = null;
     }
     document.getElementById('savingsModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeSavingsModal(); });
 
@@ -3596,23 +3704,147 @@ window.generarPDF = async function () {
       if (!rawAmount || rawAmount <= 0) return;
       const btn = event.submitter;
       btn.disabled = true; btn.textContent = 'Guardando...';
+      const datos = {
+        amount: savingsType === 'in' ? rawAmount : -rawAmount,
+        date: document.getElementById('sv-date').value,
+        note: document.getElementById('sv-note').value.trim(),
+        tipo: document.getElementById('sv-gastar').checked ? 'movimiento' : 'externo',
+      };
       try {
-        const saving = {
-          id: crypto.randomUUID(),
-          amount: savingsType === 'in' ? rawAmount : -rawAmount,
-          date: document.getElementById('sv-date').value,
-          note: document.getElementById('sv-note').value.trim(),
-        };
-        await dbInsertSaving(saving);
-        savings.unshift(saving);
+        if (editandoAhorroId) {
+          const { error } = await db.from('savings').update(datos).eq('id', editandoAhorroId);
+          if (error) throw error;
+          Object.assign(savings.find(x => x.id === editandoAhorroId), datos);
+          savings.sort((a, b) => b.date.localeCompare(a.date));
+          showToast('Movimiento actualizado');
+        } else {
+          const saving = { id: crypto.randomUUID(), ...datos };
+          await dbInsertSaving(saving);
+          savings.unshift(saving);
+          showToast(savingsType === 'in' ? 'Aportación añadida' : 'Retirada añadida');
+        }
         closeSavingsModal();
+        renderAll(currentMonth);
         renderSavings();
-        showToast(savingsType === 'in' ? 'Aportación añadida' : 'Retirada añadida');
       } catch (err) {
         console.error(err);
         showToast('Error al guardar el movimiento', true);
       }
       btn.disabled = false; btn.textContent = 'Guardar';
+    }
+
+    // ── OBJETIVO DE AHORRO (tabla savings_goal: una fila por usuario) ──
+    // objetivoAhorro (declarado arriba): { amount, name, target_month 'AAAA-MM' | null }
+    async function dbLoadObjetivo() {
+      const { data, error } = await db.from('savings_goal').select('amount, name, target_month').maybeSingle();
+      if (error) throw error;
+      return data;
+    }
+    const mesLargo = m => `${nombreMes(m).toLowerCase()} ${m.slice(0, 4)}`;
+    // Cuánto ha crecido el ahorro total al mes, de media, en los últimos 3 meses cerrados
+    function ritmoAhorro() {
+      const hasta = mesDesplazado(mesActual(), -1), desde = mesDesplazado(mesActual(), -4);
+      const totalA = m => savings.filter(s => s.date && s.date.slice(0, 7) <= m).reduce((t, s) => t + Number(s.amount || 0), 0);
+      return (totalA(hasta) - totalA(desde)) / 3;
+    }
+    function renderObjetivo() {
+      const caja = document.getElementById('objetivoCard');
+      if (!objetivoAhorro) {
+        caja.innerHTML = `
+          <div class="flex justify-between items-baseline gap-3">
+            <div class="text-[15px] text-gray-500">Objetivo de ahorro</div>
+            <button type="button" onclick="openObjetivoModal()" class="enlace-sec">Crear</button>
+          </div>
+          <p class="text-[13px] text-gray-500 mt-2">Ponte una meta y te digo cuánto ahorrar cada mes para llegar.</p>`;
+        return;
+      }
+      const meta = Number(objetivoAhorro.amount), total = totalAhorrado();
+      const pct = meta > 0 ? Math.max(0, Math.min(100, total / meta * 100)) : 0;
+      const falta = Math.round((meta - total) * 100) / 100;
+      const lineas = [];
+      if (falta <= 0) {
+        lineas.push(`<b class="text-emerald-500">¡Conseguido!</b>${falta < 0 ? ` Lo superas en ${fmt(-falta)} €.` : ''}`);
+      } else {
+        const obj = objetivoAhorro.target_month;
+        if (obj) {
+          const meses = (+obj.slice(0, 4) * 12 + +obj.slice(5, 7)) - (_now.getFullYear() * 12 + _now.getMonth() + 1) + 1;  // incluye este mes
+          lineas.push(meses > 0
+            ? `Te faltan <b>${fmt(falta)} €</b>: unos <b>${fmtEntero(falta / meses)}/mes</b> hasta ${mesLargo(obj)}.`
+            : `Te faltan <b>${fmt(falta)} €</b>. El plazo era ${mesLargo(obj)}.`);
+        } else {
+          lineas.push(`Te faltan <b>${fmt(falta)} €</b>.`);
+        }
+        const ritmo = ritmoAhorro();
+        lineas.push(ritmo > 0.5
+          ? `A tu ritmo de los últimos 3 meses (${fmtEntero(ritmo)}/mes) llegarías en ${mesLargo(mesDesplazado(mesActual(), Math.ceil(falta / ritmo) - 1))}.`
+          : 'En los últimos 3 meses tu ahorro no ha crecido.');
+      }
+      caja.innerHTML = `
+        <div class="flex justify-between items-baseline gap-3">
+          <div class="text-[15px] text-gray-500 truncate">${objetivoAhorro.name ? esc(objetivoAhorro.name) : 'Objetivo de ahorro'}</div>
+          <button type="button" onclick="openObjetivoModal()" class="enlace-sec">Editar</button>
+        </div>
+        <div class="flex justify-between items-baseline gap-3 mt-1">
+          <div class="num text-[17px] font-semibold text-gray-900">${fmt(total)} € <span class="text-[14px] font-normal text-gray-500">de ${fmt(meta)} €</span></div>
+          <div class="num text-[14px] font-semibold text-emerald-500">${Math.floor(pct)} %</div>
+        </div>
+        <div class="obj-barra mt-3"><i style="width:${pct}%"></i></div>
+        <p class="text-[13px] text-gray-500 mt-3 leading-relaxed">${lineas.join('<br>')}</p>`;
+    }
+    function openObjetivoModal() {
+      document.getElementById('objetivoForm').reset();
+      document.getElementById('obj-nombre').value = objetivoAhorro?.name || '';
+      document.getElementById('obj-importe').value = objetivoAhorro?.amount ?? '';
+      document.getElementById('obj-mes').value = objetivoAhorro?.target_month || '';
+      document.getElementById('obj-mes').min = mesActual();
+      document.getElementById('obj-quitar').classList.toggle('hidden', !objetivoAhorro);
+      const m = document.getElementById('objetivoModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeObjetivoModal() {
+      const m = document.getElementById('objetivoModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    document.getElementById('objetivoModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeObjetivoModal(); });
+    async function guardarObjetivo(event) {
+      event.preventDefault();
+      const amount = parseFloat(document.getElementById('obj-importe').value);
+      if (!amount || amount <= 0) return;
+      const fila = {
+        user_id: currentUser.id,
+        amount,
+        name: document.getElementById('obj-nombre').value.trim() || null,
+        target_month: document.getElementById('obj-mes').value || null,
+        updated_at: new Date().toISOString(),
+      };
+      const btn = event.submitter;
+      btn.disabled = true;
+      try {
+        const { error } = await db.from('savings_goal').upsert(fila);
+        if (error) throw error;
+        objetivoAhorro = { amount, name: fila.name, target_month: fila.target_month };
+        closeObjetivoModal();
+        renderObjetivo();
+        showToast('Objetivo guardado');
+      } catch (err) {
+        console.error(err);
+        showToast(/savings_goal/.test(err?.message || '') ? 'Falta crear la tabla savings_goal en Supabase' : 'Error al guardar el objetivo', true);
+      }
+      btn.disabled = false;
+    }
+    async function quitarObjetivo() {
+      if (!confirm('¿Quitar el objetivo de ahorro?')) return;
+      try {
+        const { error } = await db.from('savings_goal').delete().eq('user_id', currentUser.id);
+        if (error) throw error;
+        objetivoAhorro = null;
+        closeObjetivoModal();
+        renderObjetivo();
+        showToast('Objetivo quitado');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al quitar el objetivo', true);
+      }
     }
 
     // ── INVERSIONES ──────────────────────────────────────────────────
